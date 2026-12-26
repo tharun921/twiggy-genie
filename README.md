@@ -64,6 +64,17 @@ docker run -d -p 3000:3000 \
 
 The container exposes port `3000`, binds `HOST=0.0.0.0`, builds `dist/` and `.build/`, and includes a `/health` healthcheck (`Render`, `Railway`, `Fly.io`, or `Cloud Run` compatible).
 
+### Vercel Deployment
+
+The repository includes [`vercel.json`](vercel.json) and [`api/index.ts`](api/index.ts) for serverless deployment, plus dual-mode SQLite / Postgres persistence (`server/storage.ts`):
+
+- **Local / Container:** Uses built-in `node:sqlite` (`DB_PATH=data/twiggy.sqlite`) and loopback Streamable HTTP MCP.
+- **Vercel Serverless:** Set `DATABASE_URL` (e.g. Neon / Supabase / Vercel Postgres) in Vercel Environment Variables so users, tokens, carts, confirmations, orders, and chat sessions persist across serverless instances (`InMemoryTransport` powers Genie's in-process MCP calls while `POST /mcp` remains externally exposed over Streamable HTTP).
+
+```bash
+vercel deploy --prod
+```
+
 ### Optional LLM Fallback (`Gemini` / `Groq` / `OpenRouter` / `OpenAI`)
 
 The deterministic planner runs offline at `$0` cost. To enable semantic fallback parsing for unusual free-text queries, set `LLM_API_KEY` in `.env` (auto-loaded at startup):

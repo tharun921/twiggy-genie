@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { z } from 'zod'
 import type { Dish, Profile, Restaurant } from './contract.js'
 import { cities, datasetDish, datasetRestaurant, type SearchInput } from './schemas.js'
@@ -6,9 +8,20 @@ import { canonicalAllergens, canonicalCity, CommerceError, conflicts, dietFits }
 
 // Zod's explicit projections discard descriptions (including injections) at
 // startup, before any restaurant record can reach an assistant or tool.
-const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))
-const restaurants = new Map(datasetRestaurant.array().parse(read('restaurants.json')).map(r => [r.id, r]))
-const dishes = new Map(datasetDish.array().parse(read('dishes.json')).map(d => [d.id, d]))
+const dir = dirname(fileURLToPath(import.meta.url))
+const findData = (candidates: string[]) => candidates.find(p => existsSync(p)) ?? candidates[0]
+const restaurantsRaw = readFileSync(findData([
+  resolve(process.cwd(), 'restaurants.json'),
+  resolve(dir, '..', '..', 'restaurants.json'),
+  resolve(dir, '..', 'restaurants.json'),
+]), 'utf8')
+const dishesRaw = readFileSync(findData([
+  resolve(process.cwd(), 'dishes.json'),
+  resolve(dir, '..', '..', 'dishes.json'),
+  resolve(dir, '..', 'dishes.json'),
+]), 'utf8')
+const restaurants = new Map(datasetRestaurant.array().parse(JSON.parse(restaurantsRaw)).map(r => [r.id, r]))
+const dishes = new Map(datasetDish.array().parse(JSON.parse(dishesRaw)).map(d => [d.id, d]))
 const menus = new Map<string, z.infer<typeof datasetDish>[]>()
 for (const dish of dishes.values()) {
   if (!menus.has(dish.restaurant_id)) menus.set(dish.restaurant_id, [])

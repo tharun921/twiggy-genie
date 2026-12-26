@@ -3,16 +3,16 @@ import { type Profile } from './contract.js'
 import { credentials, profileSchema } from './schemas.js'
 import { canonicalCity, CommerceError, conflicts, normalizeProfile, parse } from './policy.js'
 import { lookup } from './catalog.js'
-import { digest, openDatabase, passwordHash, randomToken, revokeShare, transaction } from './storage.js'
+import { digest, openDatabase, passwordHash, randomToken, revokeShare, type DbTx } from './storage.js'
 
 export const db = openDatabase(process.env.DB_PATH || 'data/twiggy.sqlite')
 
-function session(userId: string): string {
+async function session(tx: DbTx, userId: string): Promise<string> {
   const token = randomToken()
   const now = Date.now()
-  db.prepare('DELETE FROM sessions WHERE expires <= ?').run(now)
-  db.prepare('INSERT INTO sessions(digest, user_id, expires) VALUES (?, ?, ?)')
-    .run(digest(token), userId, now + 7 * 24 * 60 * 60 * 1000)
+  await tx.run('DELETE FROM sessions WHERE expires <= ?', now)
+  await tx.run('INSERT INTO sessions(digest, user_id, expires) VALUES (?, ?, ?)',
+    digest(token), userId, now + 7 * 24 * 60 * 60 * 1000)
   return token
 }
 
@@ -25,13 +25,13 @@ function defaults(input: unknown) {
   })
 }
 
-export function evalToken(input: unknown): string {
+export async function evalToken(input: unknown): Promise<string> {
   const profile = defaults(input)
   const id = randomUUID()
-  return transaction(db, () => {
-    db.prepare('INSERT INTO users(id, profile) VALUES (?, ?)').run(id, JSON.stringify(profile))
-    return session(id)
-  })
+  return db.transaction(async tx => {
+    await tx.run('INSERT INTO users(id, profile) VALUES (?, ?)', id, JSON.stringify(profile))
+    return session(tx, id)
+  }, id)
 }
 
 export async function signup(input: unknown): Promise<string> {
@@ -40,53 +40,55 @@ export async function signup(input: unknown): Promise<string> {
   const id = randomUUID()
   const salt = randomToken()
   const key = await passwordHash(password, salt)
-  return transaction(db, () => {
-    const { changes } = db.prepare(`
+  return db.transaction(async tx => {
+    const { changes } = await tx.run(`
       INSERT INTO users(id, email, salt, password_hash, profile) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(email) DO NOTHING
-    `).run(id, email, salt, key, JSON.stringify(profile))
+    `, id, email, salt, key, JSON.stringify(profile))
     if (!changes) throw new CommerceError('EMAIL_TAKEN', 'This email is already registered.', 409)
-    return session(id)
-  })
+    return session(tx, id)
+  }, 'signup:' + email)
 }
 
 export async function login(input: unknown): Promise<string> {
   const { email, password } = parse(credentials, input)
-  const user = db.prepare('SELECT id, salt, password_hash FROM users WHERE email = ?').get(email)
+  const user = await db.get<{ id: string; salt: string; password_hash: Uint8Array }>(
+    'SELECT id, salt, password_hash FROM users WHERE email = ?', email)
   // Equal work for unknown email addresses and wrong passwords.
   const key = await passwordHash(password, user ? String(user.salt) : randomToken())
-  if (!user || !timingSafeEqual(key, user.password_hash as Uint8Array)) {
+  if (!user || !timingSafeEqual(key, Buffer.from(user.password_hash))) {
     throw new CommerceError('INVALID_CREDENTIALS', 'Incorrect email or password.', 401)
   }
-  return session(String(user.id))
+  return session(db, String(user.id))
 }
 
-export function authenticate(token: string): string {
-  const row = token && db.prepare('SELECT user_id FROM sessions WHERE digest = ? AND expires > ?')
-    .get(digest(token), Date.now())
+export async function authenticate(token: string): Promise<string> {
+  const row = token ? await db.get<{ user_id: string }>(
+    'SELECT user_id FROM sessions WHERE digest = ? AND expires > ?', digest(token), Date.now()) : undefined
   if (!row) throw new CommerceError('UNAUTHORIZED', 'Please sign in with a valid token.', 401)
   return String(row.user_id)
 }
 
-export function logout(token: string): void {
-  db.prepare('DELETE FROM sessions WHERE digest = ?').run(digest(token))
+export async function logout(token: string): Promise<void> {
+  await db.run('DELETE FROM sessions WHERE digest = ?', digest(token))
 }
 
-export function getProfile(userId: string): Profile {
-  const user = db.prepare('SELECT profile, email FROM users WHERE id = ?').get(userId)
+export async function getProfile(userId: string, tx: DbTx = db): Promise<Profile> {
+  const user = await tx.get<{ profile: string; email: string | null }>(
+    'SELECT profile, email FROM users WHERE id = ?', userId)
   if (!user) throw new CommerceError('UNAUTHORIZED', 'Account not found.', 401)
   return { ...JSON.parse(String(user.profile)), email: user.email }
 }
 
-export function invalidatePreview(userId: string): void {
-  db.prepare('DELETE FROM confirmations WHERE user_id = ?').run(userId)
-  db.prepare('UPDATE users SET revision = revision + 1 WHERE id = ?').run(userId)
+export async function invalidatePreview(userId: string, tx: DbTx = db): Promise<void> {
+  await tx.run('DELETE FROM confirmations WHERE user_id = ?', userId)
+  await tx.run('UPDATE users SET revision = revision + 1 WHERE id = ?', userId)
 }
 
-export function updateProfile(userId: string, input: unknown): Profile {
+export async function updateProfile(userId: string, input: unknown): Promise<Profile> {
   const patch = parse(profileSchema.partial(), input)
-  return transaction(db, () => {
-    const previous = getProfile(userId)
+  return db.transaction(async tx => {
+    const previous = await getProfile(userId, tx)
     const city = canonicalCity(patch.city ?? previous.city)
     const locationChanged = city !== previous.city || (patch.address && patch.address !== previous.address)
     const profile = normalizeProfile({
@@ -95,16 +97,16 @@ export function updateProfile(userId: string, input: unknown): Profile {
       ...(city !== previous.city ? { address: city + ' city centre' } : {}),
       ...patch, city,
     })
-    db.prepare('UPDATE users SET profile = ? WHERE id = ?').run(JSON.stringify(profile), userId)
+    await tx.run('UPDATE users SET profile = ? WHERE id = ?', JSON.stringify(profile), userId)
     // A stricter diet or change of city must never leave an unsafe cart behind.
-    for (const row of db.prepare('SELECT dish_id FROM cart_lines WHERE user_id = ?').all(userId)) {
+    for (const row of await tx.all<{ dish_id: string }>('SELECT dish_id FROM cart_lines WHERE user_id = ?', userId)) {
       const { dish, restaurant } = lookup(profile, String(row.dish_id))
       if (restaurant.city !== city || !restaurant.is_open || conflicts(profile, dish).length) {
-        db.prepare('DELETE FROM cart_lines WHERE user_id = ? AND dish_id = ?').run(userId, dish.id)
+        await tx.run('DELETE FROM cart_lines WHERE user_id = ? AND dish_id = ?', userId, dish.id)
       }
     }
-    invalidatePreview(userId)
-    revokeShare(db, userId)
-    return getProfile(userId)
-  })
+    await invalidatePreview(userId, tx)
+    await revokeShare(tx, userId)
+    return getProfile(userId, tx)
+  }, userId)
 }

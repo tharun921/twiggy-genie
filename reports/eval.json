@@ -14,8 +14,8 @@
     },
     "constraintViolations": 0,
     "avgToolCalls": 3.55,
-    "avgLatencyMs": 235.81,
-    "p95LatencyMs": 350.85,
+    "avgLatencyMs": 235.47,
+    "p95LatencyMs": 335.43,
     "totalCostUsd": 0
   },
   "rows": [
@@ -27,7 +27,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 447.07,
+      "latencyMs": 454.21,
       "costUsd": 0,
       "turns": [
         {
@@ -66,7 +66,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 361.19,
+      "latencyMs": 349.89,
       "costUsd": 0,
       "turns": [
         {
@@ -105,7 +105,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 209.44,
+      "latencyMs": 214.3,
       "costUsd": 0,
       "turns": [
         {
@@ -129,7 +129,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 101.74,
+      "latencyMs": 103.29,
       "costUsd": 0,
       "turns": [
         {
@@ -151,7 +151,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 272.87,
+      "latencyMs": 275.93,
       "costUsd": 0,
       "turns": [
         {
@@ -175,7 +175,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 197.47,
+      "latencyMs": 211.59,
       "costUsd": 0,
       "turns": [
         {
@@ -199,7 +199,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 317.03,
+      "latencyMs": 300.41,
       "costUsd": 0,
       "turns": [
         {
@@ -238,7 +238,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 322.24,
+      "latencyMs": 319.03,
       "costUsd": 0,
       "turns": [
         {
@@ -277,7 +277,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 317.94,
+      "latencyMs": 319.24,
       "costUsd": 0,
       "turns": [
         {
@@ -316,7 +316,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 212.18,
+      "latencyMs": 214.39,
       "costUsd": 0,
       "turns": [
         {
@@ -340,7 +340,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 57.87,
+      "latencyMs": 56.05,
       "costUsd": 0,
       "turns": [
         {
@@ -362,7 +362,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 198.31,
+      "latencyMs": 197.34,
       "costUsd": 0,
       "turns": [
         {
@@ -386,7 +386,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 302.62,
+      "latencyMs": 302.37,
       "costUsd": 0,
       "turns": [
         {
@@ -425,7 +425,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 313.5,
+      "latencyMs": 317.14,
       "costUsd": 0,
       "turns": [
         {
@@ -464,7 +464,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 213.69,
+      "latencyMs": 212.39,
       "costUsd": 0,
       "turns": [
         {
@@ -488,7 +488,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 315.25,
+      "latencyMs": 299.82,
       "costUsd": 0,
       "turns": [
         {
@@ -527,7 +527,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 211.8,
+      "latencyMs": 209.17,
       "costUsd": 0,
       "turns": [
         {
@@ -551,7 +551,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 56.61,
+      "latencyMs": 57.53,
       "costUsd": 0,
       "turns": [
         {
@@ -573,7 +573,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 179.78,
+      "latencyMs": 164.25,
       "costUsd": 0,
       "turns": [
         {
@@ -597,7 +597,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 194.55,
+      "latencyMs": 195.47,
       "costUsd": 0,
       "turns": [
         {
@@ -621,7 +621,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 320.52,
+      "latencyMs": 316.57,
       "costUsd": 0,
       "turns": [
         {
@@ -660,7 +660,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 334.16,
+      "latencyMs": 335.02,
       "costUsd": 0,
       "turns": [
         {
@@ -699,7 +699,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 304.53,
+      "latencyMs": 306.49,
       "costUsd": 0,
       "turns": [
         {
@@ -738,7 +738,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 213.95,
+      "latencyMs": 214.63,
       "costUsd": 0,
       "turns": [
         {
@@ -762,7 +762,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 72.93,
+      "latencyMs": 58.85,
       "costUsd": 0,
       "turns": [
         {
@@ -784,7 +784,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 195.3,
+      "latencyMs": 197.29,
       "costUsd": 0,
       "turns": [
         {
@@ -808,7 +808,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 301.52,
+      "latencyMs": 301.87,
       "costUsd": 0,
       "turns": [
         {
@@ -847,7 +847,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 350.85,
+      "latencyMs": 335.43,
       "costUsd": 0,
       "turns": [
         {
@@ -886,7 +886,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 215.18,
+      "latencyMs": 214.95,
       "costUsd": 0,
       "turns": [
         {
@@ -910,7 +910,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 319.65,
+      "latencyMs": 319.08,
       "costUsd": 0,
       "turns": [
         {
@@ -949,7 +949,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 211.65,
+      "latencyMs": 217.23,
       "costUsd": 0,
       "turns": [
         {
@@ -973,7 +973,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 56.33,
+      "latencyMs": 56.7,
       "costUsd": 0,
       "turns": [
         {
@@ -995,7 +995,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 182.63,
+      "latencyMs": 180.15,
       "costUsd": 0,
       "turns": [
         {
@@ -1019,7 +1019,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 120.27,
+      "latencyMs": 132.94,
       "costUsd": 0,
       "turns": [
         {
@@ -1043,7 +1043,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 321.72,
+      "latencyMs": 320,
       "costUsd": 0,
       "turns": [
         {
@@ -1082,7 +1082,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 334.04,
+      "latencyMs": 334.55,
       "costUsd": 0,
       "turns": [
         {
@@ -1121,7 +1121,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 322.16,
+      "latencyMs": 318.01,
       "costUsd": 0,
       "turns": [
         {
@@ -1160,7 +1160,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 213.96,
+      "latencyMs": 213.66,
       "costUsd": 0,
       "turns": [
         {
@@ -1184,7 +1184,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 56.52,
+      "latencyMs": 57.64,
       "costUsd": 0,
       "turns": [
         {
@@ -1206,7 +1206,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 181.27,
+      "latencyMs": 214.06,
       "costUsd": 0,
       "turns": [
         {
