@@ -57,3 +57,16 @@ test('Hinglish queries and restaurant-scoped preference memory work safely', asy
   assert.equal(usual.result.kind, 'preview')
   assert.equal(usual.cart.items[0].dish.id, 'D0001')
 })
+
+test('search_restaurants query matches city name alongside cuisine, price, and ETA filters', async () => {
+  const token = await freshToken(base, { city: 'Bengaluru', diet: 'veg' })
+  const res = await read<{ restaurants: { id: string; city: string; cuisine: string }[]; dishes: { id: string }[] }>(
+    base, '/api/tools/search_restaurants', token,
+    { query: 'Bengaluru', cuisine: 'South Indian', max_price: 400, max_eta_minutes: 40 },
+  )
+  assert.ok(res.restaurants.length > 0 && res.dishes.length > 0)
+  for (const r of res.restaurants) {
+    assert.equal(r.city, 'Bengaluru')
+    assert.equal(r.cuisine, 'South Indian')
+  }
+})

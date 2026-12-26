@@ -26,6 +26,7 @@ export function App() {
   const [toast, setToast] = useState('')
   const [bootError, setBootError] = useState('')
   const toastTimer = useRef<number | null>(null)
+  const sendingRef = useRef(false)
   const orderStatuses = useRef<Map<string, Order['status']>>(new Map())
 
   function notify(message: string) {
@@ -97,7 +98,8 @@ export function App() {
   }
 
   async function send(text: string) {
-    if (busy || !session) return
+    if (sendingRef.current || busy || !session) return
+    sendingRef.current = true
     setBusy(true)
     const draft: Turn = {
       text,
@@ -144,6 +146,7 @@ export function App() {
       setPending(null)
       notify(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
+      sendingRef.current = false
       setBusy(false)
     }
   }

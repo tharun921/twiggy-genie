@@ -8,12 +8,16 @@ export const dietLabels = {veg:'Vegetarian',eggetarian:'Eggetarian',jain:'Jain',
 export const cities = ['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune']
 export const allergens = ['peanut','tree_nut','dairy','egg','soy','gluten','shellfish']
 
-async function request(path:string,data?:unknown,method?:string) {
+async function request(path:string,data?:unknown,method?:string,retry=true):Promise<Response> {
   const response = await fetch('/api/'+path, {
     method:method??(data===undefined?'GET':'POST'),
     headers:data===undefined?{}:{'Content-Type':'application/json'},
     body:JSON.stringify(data),
   })
+  if (response.status===401 && retry && !['session','login','signup','guest'].includes(path)) {
+    const guest = await fetch('/api/guest', { method:'POST' })
+    if (guest.ok) return request(path,data,method,false)
+  }
   if (!response.ok) {
     const error = await response.json().catch(()=>null)
     throw Object.assign(new Error(error?.error??'Could not connect to Twiggy.'),{status:response.status})

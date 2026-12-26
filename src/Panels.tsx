@@ -480,14 +480,22 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
 
   const cuisineOptions = ['South Indian', 'North Indian', 'Biryani', 'Chinese', 'Street Food', 'Healthy', 'Desserts', 'Seafood']
 
-  async function loadRestaurants(nextCuisine = cuisine) {
+  async function loadRestaurants(
+    overrides?: { query?: string; cuisine?: string; maxPrice?: string; maxEta?: string },
+  ) {
+    const q = (overrides?.query ?? query).trim()
+    const c = overrides?.cuisine ?? cuisine
+    const p = overrides?.maxPrice ?? maxPrice
+    const eta = overrides?.maxEta ?? maxEta
+    const parsedPrice = p.trim() && Number.isFinite(Number(p)) && Number(p) >= 0 ? Math.floor(Number(p)) : undefined
+    const parsedEta = eta.trim() && Number.isFinite(Number(eta)) && Number(eta) >= 0 ? Math.floor(Number(eta)) : undefined
     setLoading(true); setError(''); setSelected(null)
     try {
       const res = await tool('search_restaurants', {
-        ...(query.trim() ? { query: query.trim() } : {}),
-        ...(nextCuisine ? { cuisine: nextCuisine } : {}),
-        ...(maxPrice ? { max_price: Number(maxPrice) } : {}),
-        ...(maxEta ? { max_eta_minutes: Number(maxEta) } : {}),
+        ...(q ? { query: q } : {}),
+        ...(c ? { cuisine: c } : {}),
+        ...(parsedPrice !== undefined ? { max_price: parsedPrice } : {}),
+        ...(parsedEta !== undefined ? { max_eta_minutes: parsedEta } : {}),
         limit: 100,
       })
       setRestaurants(res.restaurants)
@@ -498,7 +506,7 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
     }
   }
 
-  useEffect(() => { void loadRestaurants('') }, [session.profile.city, session.profile.diet, session.profile.allergens.join(',')])
+  useEffect(() => { void loadRestaurants({ query: '', cuisine: '', maxPrice: '', maxEta: '' }) }, [session.profile.city, session.profile.diet, session.profile.allergens.join(',')])
 
   async function openMenu(restaurantId: string) {
     setLoading(true); setError(''); setConflictDish(null)
@@ -573,7 +581,7 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder={'Search safe dishes or restaurants in ' + session.profile.city + '…'}
+            placeholder={'Search dish, restaurant, or cuisine in ' + session.profile.city + '…'}
           />
           <button className="primary" type="submit"><Search size={16} />Filter</button>
         </div>
@@ -588,11 +596,11 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
           </div>
         </div>
         <div className="chip-group">
-          <button type="button" className={'chip ' + (!cuisine ? 'selected' : '')} onClick={() => { setCuisine(''); void loadRestaurants('') }}>
+          <button type="button" className={'chip ' + (!cuisine ? 'selected' : '')} onClick={() => { setCuisine(''); void loadRestaurants({ cuisine: '' }) }}>
             All cuisines
           </button>
           {cuisineOptions.map(c => (
-            <button type="button" key={c} className={'chip ' + (cuisine === c ? 'selected' : '')} onClick={() => { setCuisine(c); void loadRestaurants(c) }}>
+            <button type="button" key={c} className={'chip ' + (cuisine === c ? 'selected' : '')} onClick={() => { setCuisine(c); void loadRestaurants({ cuisine: c }) }}>
               {c}
             </button>
           ))}
@@ -602,7 +610,23 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
       {loading ? (
         <div className="info-box">Searching safe open kitchens in {session.profile.city}…</div>
       ) : restaurants.length === 0 ? (
-        <div className="info-box">No open restaurants matched those filters and your safety profile in {session.profile.city}.</div>
+        <div className="info-box">
+          <div>No open restaurants matched those filters and your safety profile in {session.profile.city}.</div>
+          {(query || cuisine || maxPrice || maxEta) && (
+            <div style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  setQuery(''); setCuisine(''); setMaxPrice(''); setMaxEta('')
+                  void loadRestaurants({ query: '', cuisine: '', maxPrice: '', maxEta: '' })
+                }}
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         restaurants.map(r => (
           <button key={r.id} className="restaurant-row" onClick={() => openMenu(r.id)}>

@@ -133,7 +133,9 @@ export function Tracker({order,send,busy,compact=false}:{order:Order;send:Action
 }
 function Trace({tools}:{tools:ToolEvent[]}) {
   if(!tools.length) return null
-  return <details className="trace">
+  return <details className="trace" onToggle={e => {
+    if (e.currentTarget.open) e.currentTarget.closest('.turn')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }}>
     <summary>
       <CodeXml size={15}/>
       <span>{tools.length} tool call{tools.length===1?'':'s'}</span>

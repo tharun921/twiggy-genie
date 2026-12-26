@@ -105,7 +105,7 @@ export function search(profile: Profile, filters: SearchInput) {
       if (d.price < (filters.min_price ?? 0) || d.price > (filters.max_price ?? Infinity) ||
           d.rating < (filters.min_dish_rating ?? 0) || d.eta_minutes > (filters.max_eta_minutes ?? Infinity) ||
           d.spice_level < (filters.min_spice ?? 0) || d.spice_level > (filters.max_spice ?? 5)) return false
-      const text = [r.id, r.name, r.cuisine, d.id, d.name].join(' ').toLowerCase()
+      const text = [r.id, r.name, r.city, r.cuisine, d.id, d.name].join(' ').toLowerCase()
       return tokens.every(word => text.includes(word))
     })
     if (found.length) {
