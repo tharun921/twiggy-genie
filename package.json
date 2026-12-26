@@ -1,0 +1,36 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.20.0" },
+  "scripts": {
+    "dev": "npm run compile && node .build/server/index.js --dev",
+    "start": "node .build/server/index.js",
+    "compile": "tsc -p tsconfig.server.json",
+    "build": "tsc --noEmit && npm run compile && vite build",
+    "check": "tsc --noEmit",
+    "test": "npm run compile && node --test .build/tests/*.test.js",
+    "eval": "npm run compile && node .build/scripts/eval.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.1.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.6",
+    "@fontsource-variable/fraunces": "^5.2.6",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.18.9",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.4",
+    "lucide-react": "^0.552.0",
+    "playwright": "^1.56.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.10"
+  }
+}

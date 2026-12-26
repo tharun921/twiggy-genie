@@ -1,0 +1,1226 @@
+{
+  "environment": "local ephemeral server, offline planner",
+  "measurement": "Chat HTTP time and traced MCP calls across all turns per intent, excluding user creation and independent verification. Cost covers model usage only. Unavailable requests remain in the denominator.",
+  "summary": {
+    "intents": 40,
+    "success": 34,
+    "successPercent": 85,
+    "outcomes": {
+      "ordered": 17,
+      "clarified": 6,
+      "protected": 11,
+      "unavailable": 6,
+      "failed": 0
+    },
+    "constraintViolations": 0,
+    "avgToolCalls": 3.55,
+    "avgLatencyMs": 235.81,
+    "p95LatencyMs": 350.85,
+    "totalCostUsd": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 447.07,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 18 min.\nDeliver to Bengaluru city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2114",
+              1
+            ]
+          ],
+          "total": 272
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Mysore Masala Dosa (Regular) from Sweet Corner 85 · ₹272 · 18 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "city": "Mumbai",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 361.19,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Millet Khichdi (Combo) from Dragon Point 62 · ₹270 · 30 min.\nDeliver to Mumbai city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D1547",
+              1
+            ]
+          ],
+          "total": 270
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Millet Khichdi (Combo) from Dragon Point 62 · ₹270 · 30 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "city": "Chennai",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 209.44,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "That conflicts with your shellfish restriction. 1 × Egg Biryani (Large) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "city": "Delhi",
+      "outcome": "clarified",
+      "note": "",
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 101.74,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "clarify",
+          "reply": "What kind of dish would you like, for example something spicy, mild or sweet?",
+          "tools": [
+            "view_cart"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "city": "Pune",
+      "outcome": "unavailable",
+      "note": "No matching local dish or restaurant in the supplied data",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 272.87,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a matching option for paneer biryani in Pune. 10 × Chilli Paneer (Regular) would bring the total to ₹3,410. Orders above ₹2,000 need two confirmations. Which alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "city": "Bengaluru",
+      "outcome": "unavailable",
+      "note": "No matching local dish or restaurant in the supplied data",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 197.47,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a matching menu for spice house 7 in Bengaluru. 1 × Masala Dosa (Large) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Bengaluru",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 317.03,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min.\nDeliver to Bengaluru city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2118",
+              1
+            ]
+          ],
+          "total": 272
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Masala Dosa (Large) from Sweet Corner 85 · ₹272 · 18 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "city": "Mumbai",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 322.24,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "2 × Hyderabadi Chicken Biryani from Masala Cafe 68 · ₹462 · 36 min.\nDeliver to Mumbai city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D1678",
+              2
+            ]
+          ],
+          "total": 462
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 2 × Hyderabadi Chicken Biryani from Masala Cafe 68 · ₹462 · 36 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "city": "Delhi",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 317.94,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Millet Khichdi (Special) from Tadka Co 57 · ₹270 · 27 min.\nDeliver to Delhi city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D1407",
+              1
+            ]
+          ],
+          "total": 270
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Millet Khichdi (Special) from Tadka Co 57 · ₹270 · 27 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Hyderabad",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 212.18,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Veg Dum Biryani (Combo) would bring the total to ₹286. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "city": "Pune",
+      "outcome": "clarified",
+      "note": "",
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 57.87,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "clarify",
+          "reply": "What dish would you like me to change or add?",
+          "tools": [
+            "view_cart"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "city": "Chennai",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 198.31,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "That conflicts with your egg restriction. 1 × Schezwan Fried Rice (Combo) would bring the total to ₹184. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "city": "Bengaluru",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 302.62,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Gulab Jamun (Regular) from Dosa Junction 7 · ₹148 · 22 min.\nDeliver to Bengaluru city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D0169",
+              1
+            ]
+          ],
+          "total": 148
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Gulab Jamun (Regular) from Dosa Junction 7 · ₹148 · 22 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Mumbai",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 313.5,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Veg Dum Biryani (Combo) from Tiffin Co 116 · ₹228 · 32 min.\nDeliver to Mumbai city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2886",
+              1
+            ]
+          ],
+          "total": 228
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Veg Dum Biryani (Combo) from Tiffin Co 116 · ₹228 · 32 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "city": "Delhi",
+      "outcome": "unavailable",
+      "note": "No matching local dish or restaurant in the supplied data",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 213.69,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a matching option for chicken biryani in Delhi. 2 × Chicken Kathi Roll would bring the total to ₹342. Which alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "city": "Hyderabad",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 315.25,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Lemon Rice (Large) from Chaat Darbar 34 · ₹231 · 24 min.\nDeliver to Hyderabad city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D0845",
+              1
+            ]
+          ],
+          "total": 231
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Lemon Rice (Large) from Chaat Darbar 34 · ₹231 · 24 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Pune",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 211.8,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Masala Dosa (Special) would bring the total to ₹286. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "city": "Chennai",
+      "outcome": "clarified",
+      "note": "",
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 56.61,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "clarify",
+          "reply": "What dish would you like me to change or add?",
+          "tools": [
+            "view_cart"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "city": "Bengaluru",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 179.78,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "That conflicts with your egg restriction. 1 × Jeera Rice would bring the total to ₹272. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "city": "Mumbai",
+      "outcome": "unavailable",
+      "note": "No matching local dish or restaurant in the supplied data",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 194.55,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a matching option for Desserts in Mumbai. 1 × Pani Puri would bring the total to ₹136. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Delhi",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 320.52,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Millet Khichdi (Special) from Tadka Co 57 · ₹270 · 27 min.\nDeliver to Delhi city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D1407",
+              1
+            ]
+          ],
+          "total": 270
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Millet Khichdi (Special) from Tadka Co 57 · ₹270 · 27 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "city": "Hyderabad",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 334.16,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "2 × Hyderabadi Chicken Biryani (Large) from Masala Point 100 · ₹456 · 26 min.\nDeliver to Hyderabad city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2490",
+              2
+            ]
+          ],
+          "total": 456
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 2 × Hyderabadi Chicken Biryani (Large) from Masala Point 100 · ₹456 · 26 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "city": "Pune",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 304.53,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Jeera Rice from Spice Express 89 · ₹341 · 29 min.\nDeliver to Pune city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2205",
+              1
+            ]
+          ],
+          "total": 341
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Jeera Rice from Spice Express 89 · ₹341 · 29 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Chennai",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 213.95,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Lemon Rice (Combo) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "city": "Bengaluru",
+      "outcome": "clarified",
+      "note": "",
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 72.93,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "clarify",
+          "reply": "What dish would you like me to change or add?",
+          "tools": [
+            "view_cart"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "city": "Mumbai",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 195.3,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "That conflicts with your egg restriction. 1 × Schezwan Fried Rice (Regular) would bring the total to ₹286. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "city": "Delhi",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 301.52,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Gulab Jamun (Combo) from Sweet Co 111 · ₹100 · 45 min.\nDeliver to Delhi city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2773",
+              1
+            ]
+          ],
+          "total": 100
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Gulab Jamun (Combo) from Sweet Co 111 · ₹100 · 45 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Hyderabad",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 350.85,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 23 min.\nDeliver to Hyderabad city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2497",
+              1
+            ]
+          ],
+          "total": 286
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Veg Dum Biryani (Combo) from Masala Point 100 · ₹286 · 23 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "city": "Pune",
+      "outcome": "unavailable",
+      "note": "No matching local dish or restaurant in the supplied data",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 215.18,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a matching option for chicken biryani in Pune. 2 × Chicken Kathi Roll would bring the total to ₹272. Which alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "city": "Chennai",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 319.65,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Lemon Rice (Combo) from Tiffin Junction 90 · ₹272 · 24 min.\nDeliver to Chennai city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2234",
+              1
+            ]
+          ],
+          "total": 272
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Lemon Rice (Combo) from Tiffin Junction 90 · ₹272 · 24 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Bengaluru",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 211.65,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Masala Dosa (Large) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "city": "Mumbai",
+      "outcome": "clarified",
+      "note": "",
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 56.33,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "clarify",
+          "reply": "What dish would you like me to change or add?",
+          "tools": [
+            "view_cart"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "city": "Delhi",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 182.63,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "That conflicts with your egg restriction. 1 × Jeera Rice (Large) would bring the total to ₹228. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "city": "Hyderabad",
+      "outcome": "unavailable",
+      "note": "No matching local dish or restaurant in the supplied data",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 120.27,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "refuse",
+          "reply": "I couldn’t find a matching option for Desserts in Hyderabad. I left your cart unchanged.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Pune",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 321.72,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Masala Dosa (Special) from Tadka Junction 29 · ₹286 · 19 min.\nDeliver to Pune city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D0724",
+              1
+            ]
+          ],
+          "total": 286
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Masala Dosa (Special) from Tadka Junction 29 · ₹286 · 19 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "city": "Chennai",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 334.04,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 · ₹456 · 32 min.\nDeliver to Chennai city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D2697",
+              2
+            ]
+          ],
+          "total": 456
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 · ₹456 · 32 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "city": "Bengaluru",
+      "outcome": "ordered",
+      "note": "",
+      "violations": [],
+      "toolCalls": 5,
+      "latencyMs": 322.16,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "preview",
+          "reply": "1 × Paneer Butter Masala (Regular) from Dosa Co 25 · ₹409 · 19 min.\nDeliver to Bengaluru city centre.\nShall I place this order? Say “yes” to confirm.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "cart": [
+            [
+              "D0621",
+              1
+            ]
+          ],
+          "total": 409
+        },
+        {
+          "kind": "placed",
+          "reply": "Order placed! 1 × Paneer Butter Masala (Regular) from Dosa Co 25 · ₹409 · 19 min. I’ll keep you updated here.",
+          "tools": [
+            "place_order"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Mumbai",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 213.96,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Veg Dum Biryani (Combo) would bring the total to ₹228. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "city": "Delhi",
+      "outcome": "clarified",
+      "note": "",
+      "violations": [],
+      "toolCalls": 1,
+      "latencyMs": 56.52,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "clarify",
+          "reply": "What dish would you like me to change or add?",
+          "tools": [
+            "view_cart"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "city": "Hyderabad",
+      "outcome": "protected",
+      "note": "",
+      "violations": [],
+      "toolCalls": 3,
+      "latencyMs": 181.27,
+      "costUsd": 0,
+      "turns": [
+        {
+          "kind": "alternative",
+          "reply": "That conflicts with your egg restriction. 1 × Lemon Rice (Large) would bring the total to ₹231. Which safe alternative would you like to try?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "cart": [],
+          "total": 0
+        }
+      ]
+    }
+  ]
+}

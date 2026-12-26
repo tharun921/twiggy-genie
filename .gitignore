@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.build/
+.npm-cache/
+data/
+.env*
+!.env.example
+*.sqlite*
+*.log
+.scratch/
+playwright-report/
+test-results/
+Thumbs.db
+.DS_Store

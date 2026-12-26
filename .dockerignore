@@ -1,0 +1,12 @@
+node_modules/
+.build/
+dist/
+data/
+.npm-cache/
+.scratch/
+*.sqlite*
+*.log
+.env*
+!.env.example
+playwright-report/
+test-results/
