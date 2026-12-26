@@ -8,6 +8,7 @@ import { handleMcp } from './mcp.js'
 import { CommerceError } from './policy.js'
 import { chat, forget, history, updates } from './chat.js'
 import { groups } from './groups.js'
+import { authenticateMcp, pairMcp, unpairMcp } from './accounts.js'
 
 export const app = express()
 const http = createServer(app)
@@ -19,7 +20,20 @@ app.use((_req, res, next) => {
   if (!dev) res.set('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
   next()
 })
-app.get('/health', (_req, res) => { res.json({ ok: true }) })
+app.get('/health', async (_req, res) => {
+  res.set('Cache-Control', 'no-store')
+  try {
+    if (process.env.VERCEL && (!(process.env.DATABASE_URL || process.env.POSTGRES_URL) || process.env.DB_PATH === ':memory:')) {
+      res.status(503).json({ ok: false, error: 'Shared Postgres storage is required for a stable deployment.' })
+      return
+    }
+    await db.get('SELECT seq FROM orders LIMIT 1')
+    await db.get('SELECT seq FROM cart_lines LIMIT 1')
+    res.json({ ok: true })
+  } catch {
+    res.status(503).json({ ok: false, error: 'Database not ready.' })
+  }
+})
 app.use(['/api', '/mcp'], (req, res, next) => {
   res.set('Cache-Control', 'no-store')
   const origin = req.get('origin')
@@ -53,7 +67,7 @@ const requireUser: RequestHandler = async (req, res, next) => {
   const bearer = req.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1]
   const browserToken = req.get('cookie')?.split(/;\s*/).find(v => v.startsWith(cookie + '='))?.slice(cookie.length + 1)
   const token = bearer ?? (req.baseUrl === '/api' && !req.get('authorization') ? browserToken : '') ?? ''
-  res.locals.userId = await authenticate(token)
+  res.locals.userId = req.baseUrl === '/mcp' ? await authenticateMcp(token) : await authenticate(token)
   res.locals.token = token
   next()
 }
@@ -82,9 +96,15 @@ app.post('/api/login', async (req, res) => startSession(res, await login(req.bod
 app.post('/api/guest', async (_req, res) => startSession(res, await evalToken({})))
 app.post('/api/eval/token', async (req, res) => { res.json({ token: await evalToken(req.body ?? {}) }) })
 app.use('/api', requireUser)
+app.post('/api/mcp/token', async (_req, res) => { res.json(await pairMcp(res.locals.userId)) })
+app.delete('/api/mcp/token', async (_req, res) => {
+  await unpairMcp(res.locals.userId)
+  res.json({ ok: true })
+})
 app.use('/api/groups', groups)
 app.post('/api/logout', async (_req, res) => {
   await forget(res.locals.token)
+  await unpairMcp(res.locals.userId)
   await logout(res.locals.token)
   res.clearCookie(cookie).json({ ok: true })
 })

@@ -5,7 +5,13 @@ import type { ChatEvent, Profile } from '../server/contract.js'
 // harness has its own SQLite database. Never read a developer's paid model key.
 export async function launch(options: NodeJS.ProcessEnv = {}) {
   const child = spawn(process.execPath, ['.build/server/index.js'], {
-    env: { ...process.env, PORT: '0', DB_PATH: ':memory:', LLM_API_KEY: '', ...options },
+    // An empty value also prevents process.loadEnvFile from filling a key.
+    // A developer's Postgres connection must never receive test orders.
+    env: {
+      ...process.env, HOST: '127.0.0.1', PORT: '0', DB_PATH: ':memory:',
+      DATABASE_URL: '', POSTGRES_URL: '', VERCEL: '', COOKIE_SECURE: 'false',
+      ORDER_STEP_MS: '15000', CONFIRM_TTL_MS: '300000', LLM_API_KEY: '', ...options,
+    },
     windowsHide: true,
   })
   const close = () => { child.kill() }

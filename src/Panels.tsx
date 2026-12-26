@@ -803,14 +803,9 @@ function McpPanel({ session, notify }: PanelProps) {
   async function generateToken() {
     setLoading(true); setError('')
     try {
-      const res = await api<{ token: string }>('eval/token', {
-        diet: profile.diet,
-        allergens: profile.allergens,
-        city: profile.city,
-        budget: profile.budget,
-      })
+      const res = await api<{ token: string }>('mcp/token', {})
       setToken(res.token)
-      notify('Generated fresh MCP bearer token for your profile.')
+      notify('Your new token connects to this cart for 24 hours.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to generate token.')
     } finally {
@@ -819,6 +814,19 @@ function McpPanel({ session, notify }: PanelProps) {
   }
 
   const displayToken = token || '<YOUR_BEARER_TOKEN>'
+  async function revokeToken() {
+    setLoading(true)
+    setError('')
+    try {
+      await api('mcp/token', undefined, 'DELETE')
+      setToken('')
+      notify('MCP access revoked.')
+    } catch {
+      setError('Could not revoke the token. Please retry.')
+    } finally {
+      setLoading(false)
+    }
+  }
   const snippets: Record<typeof clientTab, string> = {
     cursor: JSON.stringify({
       mcpServers: {
@@ -850,8 +858,12 @@ function McpPanel({ session, notify }: PanelProps) {
   }
 
   async function copyText(text: string, label: string) {
-    await navigator.clipboard?.writeText(text).catch(() => {})
-    notify(label + ' copied.')
+    try {
+      await navigator.clipboard.writeText(text)
+      notify(label + ' copied.')
+    } catch {
+      notify('Clipboard unavailable. Select the text and copy it manually.')
+    }
   }
 
   return (
@@ -862,7 +874,7 @@ function McpPanel({ session, notify }: PanelProps) {
           <span className="muted">{profile.city} · {dietLabels[profile.diet]}</span>
         </div>
         <div className="muted" style={{ marginTop: 4 }}>
-          Genie uses this exact endpoint. Connect Claude Desktop, Cursor, or MCP Inspector with a per-user Bearer token.
+          Connect a trusted assistant to your live cart. It can view your delivery details, edit the cart and place or cancel orders.
         </div>
       </div>
 
@@ -875,7 +887,8 @@ function McpPanel({ session, notify }: PanelProps) {
       </div>
 
       <div className="field">
-        <label>Bearer Token (scoped to {dietLabels[profile.diet]}, {profile.city}, budget {amount(profile.budget)})</label>
+        <label>MCP access for this account · {amount(profile.budget)} budget</label>
+        <small className="muted">Keep this token private. It expires after 24 hours, when you sign out or when you generate a new one.</small>
         {error && <div className="error-box">{error}</div>}
         {!token ? (
           <button className="primary wide" disabled={loading} onClick={generateToken}>
@@ -888,6 +901,7 @@ function McpPanel({ session, notify }: PanelProps) {
             <button className="pill" disabled={loading} onClick={generateToken}>New</button>
           </div>
         )}
+          <button className="quiet" disabled={loading} onClick={revokeToken}>Revoke current MCP token</button>
       </div>
 
       <div className="field">
@@ -897,7 +911,7 @@ function McpPanel({ session, notify }: PanelProps) {
             ['cursor', 'Cursor'],
             ['claude', 'Claude Desktop'],
             ['inspector', 'MCP Inspector'],
-            ['curl', 'Token API (curl)'],
+            ['curl', 'Separate test user (curl)'],
           ] as const).map(([key, label]) => (
             <button key={key} type="button" className={'chip ' + (clientTab === key ? 'selected' : '')} onClick={() => setClientTab(key)}>
               {label}

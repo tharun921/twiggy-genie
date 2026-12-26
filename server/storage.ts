@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import type { DatabaseSync } from 'node:sqlite'
 
 export interface DbTx {
   get<T = Record<string, unknown>>(sql: string, ...params: unknown[]): Promise<T | undefined>
@@ -14,10 +15,6 @@ export interface Db extends DbTx {
 }
 
 const sqliteSchema = `
-  PRAGMA busy_timeout = 5000;
-  PRAGMA journal_mode = WAL;
-  PRAGMA foreign_keys = ON;
-
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     email TEXT COLLATE NOCASE UNIQUE,
@@ -35,6 +32,12 @@ const sqliteSchema = `
     expires INTEGER NOT NULL
   ) STRICT;
   CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+
+  CREATE TABLE IF NOT EXISTS mcp_tokens (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL UNIQUE,
+    expires INTEGER NOT NULL
+  ) STRICT;
 
   CREATE TABLE IF NOT EXISTS cart_lines (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -67,13 +70,16 @@ const sqliteSchema = `
     snapshot TEXT NOT NULL CHECK(json_valid(snapshot)),
     cancelled_at INTEGER
   ) STRICT;
-  CREATE INDEX IF NOT EXISTS order_history ON orders(user_id, created_at DESC, seq DESC);
-
   CREATE TABLE IF NOT EXISTS chat_sessions (
     digest TEXT PRIMARY KEY,
     state TEXT NOT NULL CHECK(json_valid(state)),
     turns TEXT NOT NULL CHECK(json_valid(turns)),
     touched INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS chat_leases (
+    digest TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    expires INTEGER NOT NULL
   ) STRICT;
 `
 
@@ -96,6 +102,12 @@ const postgresSchema = `
     expires BIGINT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+
+  CREATE TABLE IF NOT EXISTS mcp_tokens (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL UNIQUE,
+    expires BIGINT NOT NULL
+  );
 
   CREATE TABLE IF NOT EXISTS cart_lines (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -136,6 +148,11 @@ const postgresSchema = `
     turns TEXT NOT NULL,
     touched BIGINT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS chat_leases (
+    digest TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    expires BIGINT NOT NULL
+  );
 `
 
 function toPgSql(sql: string) {
@@ -143,8 +160,30 @@ function toPgSql(sql: string) {
   return sql.replace(/\?/g, () => '$' + ++idx)
 }
 
+// Before Postgres support the SQLite app sorted cart lines and order ties
+// by rowid. Preserve that ordering when upgrading a populated local store.
+export function initializeSqlite(db: DatabaseSync) {
+  db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    db.exec(sqliteSchema)
+    for (const table of ['cart_lines', 'orders']) {
+      const columns = db.prepare('PRAGMA table_info(' + table + ')').all()
+      if (columns.some(column => column.name === 'seq')) continue
+      db.exec('ALTER TABLE ' + table + ' ADD COLUMN seq INTEGER NOT NULL DEFAULT 0')
+      db.exec('UPDATE ' + table + ' SET seq = rowid')
+      if (table === 'orders') db.exec('DROP INDEX IF EXISTS order_history')
+    }
+    db.exec('CREATE INDEX IF NOT EXISTS order_history ON orders(user_id, created_at DESC, seq DESC)')
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
 function createSqliteDb(filename: string): Db {
-  let sqlite: InstanceType<typeof import('node:sqlite').DatabaseSync> | null = null
+  let sqlite: DatabaseSync | null = null
   let initPromise: Promise<void> | null = null
   let mutex: Promise<unknown> = Promise.resolve()
 
@@ -155,15 +194,23 @@ function createSqliteDb(filename: string): Db {
         const { DatabaseSync } = await import('node:sqlite')
         if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true })
         const instance = new DatabaseSync(filename)
-        instance.exec(sqliteSchema)
-        sqlite = instance
-      })()
+        try {
+          initializeSqlite(instance)
+          sqlite = instance
+        } catch (error) {
+          instance.close()
+          throw error
+        }
+      })().catch(error => {
+        initPromise = null
+        throw error
+      })
     }
     await initPromise
     return sqlite!
   }
 
-  const runner = (instance: NonNullable<typeof sqlite>): DbTx => ({
+  const runner = (instance: DatabaseSync): DbTx => ({
     async get<T>(sql: string, ...params: unknown[]) {
       return instance.prepare(sql).get(...(params as never[])) as T | undefined
     },
@@ -176,22 +223,30 @@ function createSqliteDb(filename: string): Db {
     },
   })
 
+  // A statement on the same connection participates in any open transaction.
+  // Queue standalone operations too so they can't see or roll back someone
+  // else's work while a transaction callback yields between statements.
+  function serialize<T>(work: (instance: DatabaseSync) => Promise<T>): Promise<T> {
+    const next = mutex.then(async () => work(await ensure()))
+    mutex = next.then(() => undefined, () => undefined)
+    return next
+  }
+
   return {
     async ready() {
       await ensure()
     },
     async get<T>(sql: string, ...params: unknown[]) {
-      return runner(await ensure()).get<T>(sql, ...params)
+      return serialize(instance => runner(instance).get<T>(sql, ...params))
     },
     async all<T>(sql: string, ...params: unknown[]) {
-      return runner(await ensure()).all<T>(sql, ...params)
+      return serialize(instance => runner(instance).all<T>(sql, ...params))
     },
     async run(sql: string, ...params: unknown[]) {
-      return runner(await ensure()).run(sql, ...params)
+      return serialize(instance => runner(instance).run(sql, ...params))
     },
     async transaction<T>(work: (tx: DbTx) => Promise<T>) {
-      const instance = await ensure()
-      const next = mutex.then(async () => {
+      return serialize(async instance => {
         instance.exec('BEGIN IMMEDIATE')
         try {
           const result = await work(runner(instance))
@@ -202,9 +257,36 @@ function createSqliteDb(filename: string): Db {
           throw error
         }
       })
-      mutex = next.then(() => undefined, () => undefined)
-      return next
     },
+  }
+}
+
+// pg parses sslmode in the URL after the Pool options. Configure it there
+// to keep provider CA settings while guaranteeing remote TLS verification.
+export function verifiedPostgresUrl(connectionString: string) {
+  if (!URL.canParse(connectionString)) throw new Error('Invalid Postgres URL.')
+  const url = new URL(connectionString)
+  const host = (url.searchParams.get('host') || url.hostname).toLowerCase()
+  if (['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)) return connectionString
+  url.searchParams.set('sslmode', 'verify-full')
+  return url.href
+}
+
+async function withPgLock<T>(
+  pool: import('pg').Pool, key: string, work: (client: import('pg').PoolClient) => Promise<T>,
+) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key])
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  } finally {
+    client.release()
   }
 }
 
@@ -216,13 +298,24 @@ function createPostgresDb(connectionString: string): Db {
       poolPromise = (async () => {
         const { Pool } = await import('pg')
         const pool = new Pool({
-          connectionString,
+          connectionString: verifiedPostgresUrl(connectionString),
           max: process.env.VERCEL ? 3 : 10,
-          ssl: /localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false },
+          connectionTimeoutMillis: 8_000,
         })
-        await pool.query(postgresSchema)
-        return pool
-      })()
+        pool.on('error', error => console.error('Idle Postgres connection closed:', error.message))
+        try {
+          // Different cold starts can race on CREATE TABLE IF NOT EXISTS.
+          await withPgLock(pool, 'twiggy:schema', client => client.query(postgresSchema))
+          return pool
+        } catch (error) {
+          await pool.end().catch(() => {})
+          throw error
+        }
+      })().catch(error => {
+        // A transient outage must not poison this instance until its next restart.
+        poolPromise = null
+        throw error
+      })
     }
     return poolPromise
   }
@@ -256,25 +349,13 @@ function createPostgresDb(connectionString: string): Db {
       return runner(await ensurePool()).run(sql, ...params)
     },
     async transaction<T>(work: (tx: DbTx) => Promise<T>, lockKey = 'global') {
-      const pool = await ensurePool()
-      const client = await pool.connect()
-      try {
-        await client.query('BEGIN')
-        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey])
-        const result = await work(runner(client))
-        await client.query('COMMIT')
-        return result
-      } catch (error) {
-        await client.query('ROLLBACK').catch(() => {})
-        throw error
-      } finally {
-        client.release()
-      }
+      return withPgLock(await ensurePool(), lockKey, client => work(runner(client)))
     },
   }
 }
 
 export function openDatabase(filename: string): Db {
+  if (filename === ':memory:') return createSqliteDb(filename)
   const pgUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL
   if (pgUrl) return createPostgresDb(pgUrl)
   const resolved = process.env.VERCEL && filename !== ':memory:' ? '/tmp/twiggy.sqlite' : filename
