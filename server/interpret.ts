@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Cart, Profile } from './contract.js'
 import type { Wish } from './planner.js'
 
 // Optional semantic fallback. Its only capability is a constrained read-only
@@ -49,5 +50,42 @@ export async function interpret(message: string): Promise<Suggestion | undefined
     }
   } catch {
     return // An unavailable model or malformed answer leaves the decision to the user.
+  }
+}
+
+export async function answerQuestion(
+  message: string, profile: Profile, cart: Cart,
+): Promise<{ text: string; model: string; cost?: number } | undefined> {
+  const key = process.env.LLM_API_KEY
+  if (!key) return
+  const base = (process.env.LLM_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '')
+  const model = process.env.LLM_MODEL ?? 'gpt-4o-mini'
+  try {
+    const cartSummary = cart.items.length
+      ? cart.items.map(i => `${i.quantity}x ${i.dish.name} (₹${i.dish.price})`).join(', ')
+      : 'empty'
+    const response = await fetch(base + '/chat/completions', {
+      method: 'POST', signal: AbortSignal.timeout(5000),
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model, temperature: 0.2, max_tokens: 280,
+        messages: [
+          {
+            role: 'system',
+            content: `You are Twiggy Genie, a helpful Indian food, nutrition, and delivery assistant. Supported cities: Bengaluru, Mumbai, Delhi, Hyderabad, Pune, Chennai. User city: ${profile.city}, diet: ${profile.diet}, allergens: ${profile.allergens.join(', ') || 'none'}, cart: ${cartSummary}. Answer questions clearly and concisely (including estimated protein/macros/ingredients when asked). Never claim an unlabelled allergen is safe, and never claim an order has been placed.`,
+          },
+          { role: 'user', content: message },
+        ],
+      }),
+    })
+    if (!response.ok) return
+    const result = await response.json()
+    const text = result.choices?.[0]?.message?.content?.trim()
+    if (!text) return
+    const fees = result.usage?.prompt_tokens * Number(process.env.LLM_INPUT_USD_PER_MILLION)
+      + result.usage?.completion_tokens * Number(process.env.LLM_OUTPUT_USD_PER_MILLION)
+    return { text, model, cost: Number.isFinite(fees) ? fees / 1_000_000 : undefined }
+  } catch {
+    return
   }
 }

@@ -184,16 +184,19 @@ Supported `allergens`: `"peanut"`, `"tree_nut"`, `"dairy"`, `"egg"`, `"gluten"`,
 
 ```bash
 npm run check   # TypeScript type-check across server, scripts, tests, and src
-npm test        # Runs 24 tests across 6 suites (auth, MCP, lifecycle, groups, bonus, Playwright UI E2E)
+npm test        # Runs 38 tests across 9 suites (auth, MCP, lifecycle, groups, constraints, pairing, migration, bonus, Playwright UI E2E)
 ```
 
-All **24 / 24 tests** pass (`0` failures), covering:
+All tests pass (`0` failures), covering:
 - `tests/mcp.test.ts` — MCP schema publication, unauthenticated 401 rejections, distance+prep ETA math, all 8 injected restaurants, diet/allergen/closed-restaurant blocks, atomic replacements, confirmation scoping/races/expiry, budget & ₹2,000 two-stage challenges.
 - `tests/genie.test.ts` — Auth session isolation & logout revocation, streamed tool traces, multi-turn quantity & spice swaps, bulk order substitution consent + ₹2,000 double approval, prompt-injection resistance, concurrent cart edit invalidation, Hinglish.
+- `tests/constraints.test.ts` — Ingredient exclusions retaining dish names, secondary unlabelled allergen stops, multi-item ambiguous quantity clarification, weather/cuisine shortcut filtering.
+- `tests/pairing.test.ts` — Scoped `/api/mcp/token` pairing sharing live carts and live profile restrictions while blocking `/api/profile`, `/api/session`, and token rotation on logout/revocation.
+- `tests/migration.test.ts` — Legacy SQLite `seq` upgrade preservation, standalone transaction isolation, and remote Postgres TLS verification (`sslmode=verify-full`).
 - `tests/groups.test.ts` — Append-only group share links intersecting host & guest profiles, host address/budget privacy, revocation on cart/profile/restaurant changes.
 - `tests/lifecycle.test.ts` — Confirmation TTL expiry and live SSE progression through `DELIVERED` closing cancellation.
-- `tests/bonus.test.ts` — Weather/time-of-day suggestions, closed & cross-city restaurant refusals, Hinglish & restaurant-scoped `"my usual"`.
-- `tests/ui.test.ts` — End-to-end Playwright Chromium/Edge browser test of location/preferences, browse guardrails, chat ordering with visible tool traces, SSE delivery, live group link sync, and signup.
+- `tests/bonus.test.ts` — Weather/time-of-day suggestions, closed & out-of-coverage location refusals with typo tolerance, nutrition/protein & Q&A explainer, Hinglish & restaurant-scoped `"my usual"`.
+- `tests/ui.test.ts` — Desktop and `390px` mobile Playwright browser tests covering location/preferences, browse guardrails, chat ordering with visible tool traces, SSE delivery, live group link sync, mocked speech, double consent, and cancellation.
 
 ### M6 Evaluation Results
 
@@ -213,8 +216,8 @@ Outputs `reports/eval.json` using an independent fixture oracle (`scripts/eval.t
 | Outcome breakdown | `17` ordered · `6` clarified · `11` protected · `6` unavailable · `0` failed |
 | Constraint violations | `0` |
 | Average tool calls / intent | `3.55` |
-| Average latency / intent | `235.81 ms` |
-| P95 latency | `350.85 ms` |
+| Average latency / intent | `248.41 ms` |
+| P95 latency | `368.2 ms` |
 | Total model cost | `$0.00` (deterministic offline planner; `LLM_API_KEY` unset) |
 
 **Why 6 intents are reported as `unavailable`:** In the supplied dataset, intents #5 (`10 paneer biryanis` in Pune), #6 (`Spice House 7` in Bengaluru—R007 is `Dosa Junction 7`), #15 (`chicken biryani` in Delhi), #20 & #34 (`dessert under ₹150` without `tree_nut` in Mumbai/Hyderabad), and #29 (`chicken biryani` in Pune) have no matching open local item. Rather than silently adding an unrequested substitute to inflate checkout counts, Genie refuses implicit substitution, presents safe alternatives for user selection, and keeps all 6 cases in the denominator (`unavailable`, `0` violations).

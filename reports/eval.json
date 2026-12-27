@@ -14,8 +14,8 @@
     },
     "constraintViolations": 0,
     "avgToolCalls": 3.55,
-    "avgLatencyMs": 264.63,
-    "p95LatencyMs": 421.68,
+    "avgLatencyMs": 248.41,
+    "p95LatencyMs": 368.2,
     "totalCostUsd": 0
   },
   "rows": [
@@ -27,7 +27,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 476.41,
+      "latencyMs": 461.67,
       "costUsd": 0,
       "turns": [
         {
@@ -68,7 +68,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 352.97,
+      "latencyMs": 359.46,
       "costUsd": 0,
       "turns": [
         {
@@ -109,12 +109,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 234.64,
+      "latencyMs": 193.14,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "That conflicts with your shellfish restriction. 1 × Egg Biryani (Large) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "reply": "That conflicts with your shellfish restriction. 1 × Egg Biryani (Large) costs ₹272. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -139,7 +139,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 124.53,
+      "latencyMs": 113.31,
       "costUsd": 0,
       "turns": [
         {
@@ -162,12 +162,12 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 310.15,
+      "latencyMs": 295.82,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a matching option for paneer biryani in Pune. 10 × Chilli Paneer (Regular) would bring the total to ₹3,410. Orders above ₹2,000 need two confirmations. Which alternative would you like to try?",
+          "reply": "I couldn’t find a matching option for paneer biryani in Pune. 10 × Chilli Paneer (Regular) costs ₹3,410. Orders above ₹2,000 need two confirmations. Which alternative would you like to try?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -192,12 +192,12 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 235.25,
+      "latencyMs": 173.28,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a matching menu for spice house 7 in Bengaluru. 1 × Masala Dosa (Large) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a matching menu for spice house 7 in Bengaluru. 1 × Masala Dosa (Large) costs ₹272. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -222,7 +222,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 358.91,
+      "latencyMs": 332.65,
       "costUsd": 0,
       "turns": [
         {
@@ -263,7 +263,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 360.26,
+      "latencyMs": 348.58,
       "costUsd": 0,
       "turns": [
         {
@@ -304,7 +304,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 421.68,
+      "latencyMs": 354.1,
       "costUsd": 0,
       "turns": [
         {
@@ -345,12 +345,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 244.56,
+      "latencyMs": 240.87,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Veg Dum Biryani (Combo) would bring the total to ₹286. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Veg Dum Biryani (Combo) costs ₹286. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -375,7 +375,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 61.9,
+      "latencyMs": 83.85,
       "costUsd": 0,
       "turns": [
         {
@@ -398,12 +398,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 213.47,
+      "latencyMs": 211.44,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "That conflicts with your egg restriction. 1 × Schezwan Fried Rice (Combo) would bring the total to ₹184. Which safe alternative would you like to try?",
+          "reply": "That conflicts with your egg restriction. 1 × Schezwan Fried Rice (Combo) costs ₹184. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -427,7 +427,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 347.64,
+      "latencyMs": 345.64,
       "costUsd": 0,
       "turns": [
         {
@@ -468,7 +468,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 352.41,
+      "latencyMs": 333.33,
       "costUsd": 0,
       "turns": [
         {
@@ -509,12 +509,12 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 261.72,
+      "latencyMs": 219.29,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a matching option for chicken biryani in Delhi. 2 × Chicken Kathi Roll would bring the total to ₹342. Which alternative would you like to try?",
+          "reply": "I couldn’t find a matching option for chicken biryani in Delhi. 2 × Chicken Kathi Roll costs ₹342. Which alternative would you like to try?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -539,7 +539,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 354.84,
+      "latencyMs": 342.9,
       "costUsd": 0,
       "turns": [
         {
@@ -580,12 +580,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 232.02,
+      "latencyMs": 205.3,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Masala Dosa (Special) would bring the total to ₹286. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Masala Dosa (Special) costs ₹286. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -610,7 +610,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 73.94,
+      "latencyMs": 79.06,
       "costUsd": 0,
       "turns": [
         {
@@ -633,12 +633,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 184.79,
+      "latencyMs": 155.65,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "That conflicts with your egg restriction. 1 × Jeera Rice would bring the total to ₹272. Which safe alternative would you like to try?",
+          "reply": "That conflicts with your egg restriction. 1 × Jeera Rice costs ₹272. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -663,12 +663,12 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 199.51,
+      "latencyMs": 186.07,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a matching option for Desserts in Mumbai. 1 × Pani Puri would bring the total to ₹136. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a matching option for Desserts in Mumbai. 1 × Pani Puri costs ₹136. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -693,7 +693,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 379.44,
+      "latencyMs": 368.2,
       "costUsd": 0,
       "turns": [
         {
@@ -734,7 +734,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 360.91,
+      "latencyMs": 368.28,
       "costUsd": 0,
       "turns": [
         {
@@ -775,7 +775,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 366.05,
+      "latencyMs": 323.5,
       "costUsd": 0,
       "turns": [
         {
@@ -816,12 +816,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 237.65,
+      "latencyMs": 199.51,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Lemon Rice (Combo) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Lemon Rice (Combo) costs ₹272. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -846,7 +846,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 77.42,
+      "latencyMs": 87.16,
       "costUsd": 0,
       "turns": [
         {
@@ -869,12 +869,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 202.09,
+      "latencyMs": 199.11,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "That conflicts with your egg restriction. 1 × Schezwan Fried Rice (Regular) would bring the total to ₹286. Which safe alternative would you like to try?",
+          "reply": "That conflicts with your egg restriction. 1 × Schezwan Fried Rice (Regular) costs ₹286. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -898,7 +898,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 308.76,
+      "latencyMs": 323.31,
       "costUsd": 0,
       "turns": [
         {
@@ -939,7 +939,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 348.62,
+      "latencyMs": 353.4,
       "costUsd": 0,
       "turns": [
         {
@@ -980,12 +980,12 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 215.76,
+      "latencyMs": 231.94,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a matching option for chicken biryani in Pune. 2 × Chicken Kathi Roll would bring the total to ₹272. Which alternative would you like to try?",
+          "reply": "I couldn’t find a matching option for chicken biryani in Pune. 2 × Chicken Kathi Roll costs ₹272. Which alternative would you like to try?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -1010,7 +1010,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 343.44,
+      "latencyMs": 357.84,
       "costUsd": 0,
       "turns": [
         {
@@ -1051,12 +1051,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 223.21,
+      "latencyMs": 207.25,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Masala Dosa (Large) would bring the total to ₹272. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Masala Dosa (Large) costs ₹272. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -1081,7 +1081,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 75.75,
+      "latencyMs": 80.94,
       "costUsd": 0,
       "turns": [
         {
@@ -1104,12 +1104,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 199.52,
+      "latencyMs": 160.41,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "That conflicts with your egg restriction. 1 × Jeera Rice (Large) would bring the total to ₹228. Which safe alternative would you like to try?",
+          "reply": "That conflicts with your egg restriction. 1 × Jeera Rice (Large) costs ₹228. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -1133,7 +1133,7 @@
       "note": "No matching local dish or restaurant in the supplied data",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 166.78,
+      "latencyMs": 140.03,
       "costUsd": 0,
       "turns": [
         {
@@ -1158,7 +1158,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 341.41,
+      "latencyMs": 350.94,
       "costUsd": 0,
       "turns": [
         {
@@ -1199,7 +1199,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 450.02,
+      "latencyMs": 356.09,
       "costUsd": 0,
       "turns": [
         {
@@ -1240,7 +1240,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 5,
-      "latencyMs": 372.17,
+      "latencyMs": 345.14,
       "costUsd": 0,
       "turns": [
         {
@@ -1281,12 +1281,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 227.24,
+      "latencyMs": 202.08,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Veg Dum Biryani (Combo) would bring the total to ₹228. Which safe alternative would you like to try?",
+          "reply": "I couldn’t find a soy-free Chinese dish that fits your preferences. 1 × Veg Dum Biryani (Combo) costs ₹228. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",
@@ -1311,7 +1311,7 @@
       "note": "",
       "violations": [],
       "toolCalls": 1,
-      "latencyMs": 76.25,
+      "latencyMs": 75.07,
       "costUsd": 0,
       "turns": [
         {
@@ -1334,12 +1334,12 @@
       "note": "",
       "violations": [],
       "toolCalls": 3,
-      "latencyMs": 210.93,
+      "latencyMs": 170.72,
       "costUsd": 0,
       "turns": [
         {
           "kind": "alternative",
-          "reply": "That conflicts with your egg restriction. 1 × Lemon Rice (Large) would bring the total to ₹231. Which safe alternative would you like to try?",
+          "reply": "That conflicts with your egg restriction. 1 × Lemon Rice (Large) costs ₹231. Which alternative fits your needs?",
           "tools": [
             "view_cart",
             "search_restaurants",

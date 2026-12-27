@@ -58,6 +58,8 @@ export type AgentContext = {
 export type AgentResult = {
   text:string; kind:'clarify'|'alternative'|'refuse'|'suggest'|'preview'|'reconfirm'|'placed'|'tracking'|'cancelled'|'info';
   dishes?:Dish[]; order?:Order; cost_usd?:number; model?:string
+  kitchens?:Record<string,string>; quantity?:number
+  preview?:{revision:number;expires_at:string;address:string;question:string;warning:string}
 }
 export type ToolEvent = {
   type:'tool'; name:ToolName; args:Record<string,unknown>; ms:number; summary:string; ok:boolean

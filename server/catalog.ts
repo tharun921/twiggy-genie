@@ -117,3 +117,74 @@ export function search(profile: Profile, filters: SearchInput) {
   matches.sort((a, b) => b.rating - a.rating || a.eta_minutes - b.eta_minutes || a.price - b.price)
   return { restaurants: results, dishes: matches.slice(0, filters.limit ?? 25) }
 }
+
+const allCuisines = [...new Set([...restaurants.values()].map(r => r.cuisine))]
+
+export function browseAvailability(
+  profile: Profile,
+  filters: { query?: string; cuisine?: string; max_price?: number; min_rating?: number; veg?: boolean } = {},
+) {
+  const tokens = filters.query?.toLowerCase().trim().split(/\s+/).filter(Boolean) ?? []
+  const localCounts = new Map<string, number>()
+  const otherMap = new Map<string, { cities: Map<string, number>; closedHere: number }>()
+  for (const c of allCuisines) otherMap.set(c, { cities: new Map(), closedHere: 0 })
+  const closedHere: string[] = []
+  const matchingCities = new Map<string, { count: number; cuisines: Set<string> }>()
+
+  for (const r of restaurants.values()) {
+    const cityProfile = r.city === profile.city ? profile : { ...profile, city: r.city }
+    const { dishes: safeDishes } = getMenu(cityProfile, r.id, true)
+    if (r.is_open && safeDishes.length > 0) {
+      if (r.city === profile.city) {
+        localCounts.set(r.cuisine, (localCounts.get(r.cuisine) ?? 0) + 1)
+      } else {
+        const entry = otherMap.get(r.cuisine)!
+        entry.cities.set(r.city, (entry.cities.get(r.city) ?? 0) + 1)
+      }
+    } else if (!r.is_open && r.city === profile.city) {
+      otherMap.get(r.cuisine)!.closedHere++
+    }
+
+    const cuisineMatch = !filters.cuisine || r.cuisine.toLowerCase().includes(filters.cuisine.toLowerCase())
+    if (!cuisineMatch || r.rating < (filters.min_rating ?? 0)) continue
+    const matchingDishes = safeDishes.filter(d => {
+      if (filters.veg === true && d.veg_type !== 'veg') return false
+      if (d.price > (filters.max_price ?? Infinity)) return false
+      const text = [r.id, r.name, r.city, r.cuisine, d.id, d.name].join(' ').toLowerCase()
+      return tokens.every(word => text.includes(word))
+    })
+    if (!matchingDishes.length) continue
+    if (!r.is_open && r.city === profile.city) {
+      closedHere.push(`${r.name} (${r.cuisine})`)
+      continue
+    }
+    if (r.is_open && r.city !== profile.city) {
+      const hit = matchingCities.get(r.city) ?? { count: 0, cuisines: new Set<string>() }
+      hit.count++
+      hit.cuisines.add(r.cuisine)
+      matchingCities.set(r.city, hit)
+    }
+  }
+
+  const localCuisines = [...localCounts.entries()]
+    .map(([cuisine, count]) => ({ cuisine, count }))
+    .sort((a, b) => b.count - a.count || a.cuisine.localeCompare(b.cuisine))
+
+  const otherCuisines = allCuisines
+    .filter(c => !localCounts.has(c))
+    .map(c => {
+      const info = otherMap.get(c)!
+      return {
+        cuisine: c,
+        cities: [...info.cities.entries()].map(([city, count]) => ({ city, count })).sort((a, b) => b.count - a.count),
+        closedHere: info.closedHere,
+      }
+    })
+    .filter(item => item.cities.length > 0 || item.closedHere > 0)
+
+  const suggestedCities = [...matchingCities.entries()]
+    .map(([city, info]) => ({ city, count: info.count, cuisines: [...info.cuisines] }))
+    .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city))
+
+  return { localCuisines, otherCuisines, closedHere, matchingCities: suggestedCities }
+}

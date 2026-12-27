@@ -8,15 +8,16 @@ export const dietLabels = {veg:'Vegetarian',eggetarian:'Eggetarian',jain:'Jain',
 export const cities = ['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune']
 export const allergens = ['peanut','tree_nut','dairy','egg','soy','gluten','shellfish']
 
-async function request(path:string,data?:unknown,method?:string,retry=true):Promise<Response> {
+async function request(path:string,data?:unknown,method?:string):Promise<Response> {
   const response = await fetch('/api/'+path, {
     method:method??(data===undefined?'GET':'POST'),
     headers:data===undefined?{}:{'Content-Type':'application/json'},
     body:JSON.stringify(data),
   })
-  if (response.status===401 && retry && !['session','login','signup','guest'].includes(path)) {
-    const guest = await fetch('/api/guest', { method:'POST' })
-    if (guest.ok) return request(path,data,method,false)
+  if (response.status===401 && !['session','login','signup','guest'].includes(path)) {
+    // Never replay a cart change or confirmation as another identity.
+    window.dispatchEvent(new Event('twiggy-session-expired'))
+    throw new Error('Your session expired. Sign in again to continue.')
   }
   if (!response.ok) {
     const error = await response.json().catch(()=>null)
@@ -51,7 +52,10 @@ export async function sendChat(text:string,update:(event:ChatEvent)=>void) {
       const event:ChatEvent = JSON.parse(line)
       if (event.type==='error') throw new Error(event.message)
       update(event)
-      if (event.type==='done') return
+      if (event.type==='done') {
+        while (!(await stream.read().catch(() => ({ done: true }))).done) {}
+        return
+      }
     }
   }
 }

@@ -129,3 +129,100 @@ test('built web app supports chat ordering, tool traces, live cart, SSE tracking
   await hostContext.close()
   assert.deepEqual(errors, [])
 })
+
+test('390px mobile checkout, account preferences, mocked speech, double consent and cancellation', async t => {
+  browser ??= await openBrowser()
+  if (!browser) return t.skip('No Playwright browser binary available in this environment')
+  const server = await launch({ ORDER_STEP_MS: '60000' })
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  })
+  t.after(async () => { await context.close(); server.close() })
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+
+  // Simulate only browser speech APIs. No microphone, speaker or recognition
+  // service is involved. All account, chat, MCP and order calls are real.
+  await page.addInitScript(() => {
+    class MockRecognition {
+      onresult!: (event: { results: { transcript: string }[][] }) => void
+      onend!: () => void
+      start() {
+        queueMicrotask(() => {
+          this.onresult({ results: [[{ transcript: 'Add D0001' }]] })
+          this.onend()
+        })
+      }
+      stop() { this.onend() }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { value: MockRecognition })
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      cancel() {},
+      speak(utterance: SpeechSynthesisUtterance) { document.body.dataset.spoken = utterance.text },
+    } })
+  })
+
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const dialog = page.getByRole('dialog')
+  const fit = async () => {
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    assert.ok(width <= 390, 'Page overflows the 390px mobile viewport at ' + width + 'px')
+  }
+  await page.goto(server.base)
+  await page.getByRole('heading', { name: /craving today/i }).waitFor()
+  await fit()
+  if (process.env.UI_SCREENSHOT_DIR) {
+    await page.screenshot({ path: process.env.UI_SCREENSHOT_DIR + '/mobile.png', fullPage: true })
+  }
+  const credentials = async () => {
+    await dialog.getByLabel('Email').fill('mobile@example.org')
+    await dialog.getByLabel('Password').fill('mobile-test-password')
+    await dialog.locator('button[type=submit]').tap()
+    await dialog.waitFor({ state: 'hidden' })
+  }
+  await button('Sign in').tap()
+  await button('Create account').tap()
+  await dialog.getByLabel('Name').fill('Riya')
+  await credentials()
+  await button('Preferences').tap()
+  await dialog.getByLabel('Default budget').fill('400')
+  await button('Peanut').tap()
+  await button('Save preferences').tap()
+  await dialog.waitFor({ state: 'hidden' })
+  await button('Riya').tap()
+  await button('Sign out').tap()
+  await dialog.waitFor({ state: 'hidden' })
+  await button('Sign in').tap()
+  await credentials()
+  await button('Riya').tap()
+  assert.match(await dialog.innerText(), /₹400.*Peanut/)
+  await button('Close panel').tap()
+
+  await button('Read replies aloud').tap()
+  await button('Use microphone').tap()
+  assert.equal(await page.getByLabel('Message Genie').inputValue(), 'Add D0001')
+  await button('Send message').tap()
+  await button('Yes, place order').waitFor()
+  assert.match(await page.locator('body').getAttribute('data-spoken') ?? '', /Mysore Masala Dosa.*rupees 343/)
+  await fit()
+  await page.locator('.mobile-cart-btn').tap()
+  await dialog.getByRole('button', { name: /Increase Mysore Masala Dosa/ }).tap()
+  await dialog.locator('.total').getByText('₹686', { exact: true }).waitFor()
+  await fit()
+  await dialog.getByRole('button', { name: 'Review order' }).tap()
+  await button('Yes, continue').tap()
+  await button('Yes, confirm total').waitFor()
+  assert.deepEqual(await (await page.request.get(server.base + '/api/orders')).json(), [])
+  await button('Yes, confirm total').tap()
+  await page.getByText(/Order placed!/).waitFor()
+  await button('Cancel order').tap()
+  await button('Yes, cancel').tap()
+  await page.locator('.tracker').getByText('cancelled', { exact: true }).first().waitFor()
+  await fit()
+  const orders = await (await page.request.get(server.base + '/api/orders')).json()
+  assert.equal(orders.length, 1)
+  assert.equal(orders[0].status, 'CANCELLED')
+  assert.equal(orders[0].cart.total, 686)
+  assert.deepEqual(errors, [])
+})

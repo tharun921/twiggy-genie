@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Check, ChevronLeft, Clock3, Copy, KeyRound, LogOut, MapPin, PlugZap, Search, Share2, ShieldCheck, Star, Trash2, UsersRound, X,
 } from 'lucide-react'
 import type { Dish, Restaurant } from '../server/contract'
 import {
-  allergens, amount, api, cities, dietLabels, tool, type Panel, type Session,
+  allergens, amount, api, cities, dietLabels, photos, tool, type Panel, type Session,
 } from './api'
 import { CartPanel, MenuItem, Tracker } from './Chat'
 
@@ -60,6 +60,24 @@ type PanelProps = {
 
 export function PanelModal(props: PanelProps) {
   const { panel, close } = props
+  const card=useRef<HTMLDivElement>(null)
+  const body=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const element=card.current
+    if(!element) return
+    const previous=document.activeElement as HTMLElement|null
+    if(body.current) body.current.scrollTop=0
+    element.focus({preventScroll:true})
+    const trap=(e:KeyboardEvent)=>{
+      if(e.key!=='Tab') return
+      const controls=Array.from(element.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,a[href],summary'))
+      const first=controls[0],last=controls.at(-1)
+      if(e.shiftKey&&(document.activeElement===first||document.activeElement===element)){e.preventDefault();last?.focus()}
+      if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
+    }
+    element.addEventListener('keydown',trap)
+    return ()=>{element.removeEventListener('keydown',trap);previous?.focus({preventScroll:true})}
+  },[panel])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     window.addEventListener('keydown', onKey)
@@ -82,31 +100,33 @@ export function PanelModal(props: PanelProps) {
 
   return (
     <div className="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) close() }}>
-      <div className="modal-card" role="dialog" aria-modal="true" aria-label={titles[panel]}>
+      <div ref={card} tabIndex={-1} className="modal-card" role="dialog" aria-modal="true" aria-label={titles[panel]}>
         <div className="modal-head">
           <h2>{titles[panel]}</h2>
           <button className="round" aria-label="Close panel" onClick={close}><X size={18} /></button>
         </div>
-        {panel === 'login' && <LoginPanel {...props} />}
-        {panel === 'signup' && <SignupPanel {...props} />}
-        {panel === 'account' && <AccountPanel {...props} />}
-        {panel === 'settings' && <SettingsPanel {...props} />}
-        {panel === 'location' && <LocationPanel {...props} />}
-        {panel === 'orders' && <OrdersPanel {...props} />}
-        {panel === 'browse' && <BrowsePanel {...props} />}
-        {panel === 'share' && <SharePanel {...props} />}
-        {panel === 'join' && <JoinPanel {...props} />}
-        {panel === 'mcp' && <McpPanel {...props} />}
-        {panel === 'cart' && (
-          <CartPanel
-            session={props.session}
-            send={text => { close(); props.send(text) }}
-            busy={props.busy}
-            open={props.open}
-            edit={props.editCart}
-            clear={props.clearCart}
-          />
-        )}
+        <div ref={body} className="modal-body">
+          {panel === 'login' && <LoginPanel {...props} />}
+          {panel === 'signup' && <SignupPanel {...props} />}
+          {panel === 'account' && <AccountPanel {...props} />}
+          {panel === 'settings' && <SettingsPanel {...props} />}
+          {panel === 'location' && <LocationPanel {...props} />}
+          {panel === 'orders' && <OrdersPanel {...props} />}
+          {panel === 'browse' && <BrowsePanel {...props} />}
+          {panel === 'share' && <SharePanel {...props} />}
+          {panel === 'join' && <JoinPanel {...props} />}
+          {panel === 'mcp' && <McpPanel {...props} />}
+          {panel === 'cart' && (
+            <CartPanel
+              session={props.session}
+              send={text => { close(); props.send(text) }}
+              busy={props.busy}
+              open={props.open}
+              edit={props.editCart}
+              clear={props.clearCart}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
@@ -181,7 +201,8 @@ function SignupPanel({ session, open, close, reload, notify }: PanelProps) {
         address: address.trim() || city + ' city centre',
         diet,
         allergens: selectedAllergens,
-        budget: Math.max(0, Math.round(Number(budget) || 500)),
+        budget: budget.trim() ? Math.max(0, Math.round(Number(budget))) : 500,
+        ...(city===profile.city&&address===profile.address?{lat:profile.lat,lng:profile.lng}:{}),
       })
       await reload()
       notify('Account created and signed in.')
@@ -352,7 +373,7 @@ function SettingsPanel({ session, close, reload, notify }: PanelProps) {
         </div>
       </div>
       <div className="field">
-        <label>Dietary preference (enforced on every MCP tool call)</label>
+        <label>Dietary preference</label>
         <div className="chip-group">
           {diets.map(d => (
             <button type="button" key={d} className={'chip ' + (diet === d ? 'selected' : '')} onClick={() => setDiet(d)}>
@@ -372,6 +393,7 @@ function SettingsPanel({ session, close, reload, notify }: PanelProps) {
           ))}
         </div>
       </div>
+      <small className="muted">Genie checks the allergens listed on the menu. The catalogue doesn’t cover other ingredients or cross-contact.</small>
       <button className="primary wide" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save preferences'}</button>
     </form>
   )
@@ -425,13 +447,13 @@ function LocationPanel({ session, close, reload, notify }: PanelProps) {
         </div>
       </div>
       <div className="field">
-        <label>Quick neighbourhoods (updates distance-based ETA)</label>
+        <label>Choose the nearest neighbourhood for delivery estimates</label>
         <div className="chip-group">
           {(landmarks[city] ?? []).map(spot => (
             <button
               type="button"
               key={spot.label}
-              className={'chip ' + (address === spot.address ? 'selected' : '')}
+              className={'chip ' + (coords.lat===spot.lat&&coords.lng===spot.lng||coords.lat===undefined&&spot.label==='City Centre' ? 'selected' : '')}
               onClick={() => { setAddress(spot.address); setCoords({ lat: spot.lat, lng: spot.lng }) }}
             >
               {spot.label}
@@ -443,6 +465,7 @@ function LocationPanel({ session, close, reload, notify }: PanelProps) {
         <label htmlFor="loc-addr">Delivery address</label>
         <input id="loc-addr" required value={address} onChange={e => setAddress(e.target.value)} />
       </div>
+      {city!==profile.city&&session.cart.items.length>0&&<div className="warning">Changing the city will clear items that can’t be delivered there.</div>}
       <button className="primary wide" disabled={saving} type="submit">{saving ? 'Updating…' : 'Update delivery location'}</button>
     </form>
   )
@@ -467,52 +490,117 @@ function OrdersPanel({ session, send, busy, close }: PanelProps) {
   )
 }
 
-function BrowsePanel({ session, reload, notify }: PanelProps) {
+type BrowseAvailability = {
+  localCuisines: { cuisine: string; count: number }[]
+  otherCuisines: { cuisine: string; cities: { city: string; count: number }[]; closedHere: number }[]
+  closedHere: string[]
+  matchingCities: { city: string; count: number; cuisines: string[] }[]
+}
+
+function BrowsePanel({ session, reload, notify, busy }: PanelProps) {
   const [query, setQuery] = useState('')
   const [cuisine, setCuisine] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
   const [maxEta, setMaxEta] = useState('')
+  const [rating, setRating] = useState('')
+  const [vegOnly, setVegOnly] = useState(false)
+  const [filtered, setFiltered] = useState<Set<string>|null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [availability, setAvailability] = useState<BrowseAvailability>({
+    localCuisines: [], otherCuisines: [], closedHere: [], matchingCities: [],
+  })
+  const requestNumber=useRef(0)
+  const pendingSwitch=useRef<{ query?: string; cuisine?: string; maxPrice?: string; maxEta?: string; rating?: string; vegOnly?: boolean } | null>(null)
+  const content=useRef<HTMLDivElement>(null)
+  const goToTop=()=>content.current?.closest('.modal-body')?.scrollTo({top:0})
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [selected, setSelected] = useState<{ restaurant: Restaurant; dishes: Dish[] } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [conflictDish, setConflictDish] = useState<string | null>(null)
-
-  const cuisineOptions = ['South Indian', 'North Indian', 'Biryani', 'Chinese', 'Street Food', 'Healthy', 'Desserts', 'Seafood']
+  const [conflictDish, setConflictDish] = useState<{id:string;revision:number} | null>(null)
 
   async function loadRestaurants(
-    overrides?: { query?: string; cuisine?: string; maxPrice?: string; maxEta?: string },
+    overrides?: { query?: string; cuisine?: string; maxPrice?: string; maxEta?: string; rating?:string; vegOnly?:boolean },
   ) {
+    const request=++requestNumber.current
     const q = (overrides?.query ?? query).trim()
     const c = overrides?.cuisine ?? cuisine
     const p = overrides?.maxPrice ?? maxPrice
     const eta = overrides?.maxEta ?? maxEta
+    const minRating=overrides?.rating??rating
+    const vegetarian=overrides?.vegOnly??vegOnly
     const parsedPrice = p.trim() && Number.isFinite(Number(p)) && Number(p) >= 0 ? Math.floor(Number(p)) : undefined
     const parsedEta = eta.trim() && Number.isFinite(Number(eta)) && Number(eta) >= 0 ? Math.floor(Number(eta)) : undefined
     setLoading(true); setError(''); setSelected(null)
     try {
-      const res = await tool('search_restaurants', {
+      const filterMeta = {
         ...(q ? { query: q } : {}),
         ...(c ? { cuisine: c } : {}),
         ...(parsedPrice !== undefined ? { max_price: parsedPrice } : {}),
-        ...(parsedEta !== undefined ? { max_eta_minutes: parsedEta } : {}),
-        limit: 100,
-      })
+        ...(minRating ? { min_rating: Number(minRating) } : {}),
+        ...(vegetarian ? { veg: true } : {}),
+      }
+      const [res, avail] = await Promise.all([
+        tool('search_restaurants', {
+          ...filterMeta,
+          ...(parsedEta !== undefined ? { max_eta_minutes: parsedEta } : {}),
+          limit: 500,
+        }),
+        api<BrowseAvailability>('browse/availability', filterMeta),
+      ])
+      if(request!==requestNumber.current) return
+      setFiltered(q||p||eta||vegetarian?new Set(res.dishes.map(d=>d.id)):null)
       setRestaurants(res.restaurants)
+      setAvailability(avail)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load restaurants.')
+      if(request===requestNumber.current) {
+        setRestaurants([])
+        setError(err instanceof Error ? err.message : 'Unable to load restaurants.')
+      }
     } finally {
-      setLoading(false)
+      if(request===requestNumber.current) setLoading(false)
     }
   }
 
-  useEffect(() => { void loadRestaurants({ query: '', cuisine: '', maxPrice: '', maxEta: '' }) }, [session.profile.city, session.profile.diet, session.profile.allergens.join(',')])
+  useEffect(() => {
+    const preserved = pendingSwitch.current
+    if (preserved) {
+      pendingSwitch.current = null
+      void loadRestaurants(preserved)
+      return
+    }
+    setQuery(''); setCuisine(''); setMaxPrice(''); setMaxEta(''); setRating(''); setVegOnly(false)
+    void loadRestaurants({ query: '', cuisine: '', maxPrice: '', maxEta: '', rating: '', vegOnly: false })
+  }, [session.profile.city, session.profile.diet, session.profile.allergens.join(',')])
+
+  async function switchCity(nextCity: string) {
+    const spot = landmarks[nextCity]?.[0]
+    pendingSwitch.current = { query, cuisine, maxPrice, maxEta, rating, vegOnly }
+    setLoading(true)
+    setError('')
+    try {
+      await api('profile', {
+        city: nextCity,
+        address: spot?.address ?? nextCity + ' city centre',
+        ...(spot ? { lat: spot.lat, lng: spot.lng } : {}),
+      }, 'PATCH')
+      await reload()
+      notify('Delivery city switched to ' + nextCity + '.')
+    } catch (err) {
+      pendingSwitch.current = null
+      setError(err instanceof Error ? err.message : 'Unable to switch city.')
+      setLoading(false)
+    }
+  }
 
   async function openMenu(restaurantId: string) {
     setLoading(true); setError(''); setConflictDish(null)
     try {
       const menu = await tool('get_menu', { restaurant_id: restaurantId, safe_only: false })
+      setShowAll(false)
       setSelected(menu)
+      goToTop()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load menu.')
     } finally {
@@ -521,24 +609,28 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
   }
 
   async function addDish(dishId: string, clearFirst = false) {
+    if(adding||busy) return
+    setAdding(true)
     setError(''); setConflictDish(null)
     try {
-      if (clearFirst) await tool('clear_cart', {})
-      await tool('add_to_cart', { dish_id: dishId, quantity: 1 })
+      if (clearFirst) await api('cart/switch',{dish_id:dishId,revision:conflictDish?.revision})
+      else await tool('add_to_cart', { dish_id: dishId, quantity: 1 })
       await reload()
       notify('Added item to cart.')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not add dish.'
       setError(msg)
-      if (/another restaurant/i.test(msg)) setConflictDish(dishId)
-    }
+      goToTop()
+      if (/another restaurant/i.test(msg)) setConflictDish({id:dishId,revision:session.cart.revision})
+    } finally {setAdding(false)}
   }
 
   if (selected) {
+    const matches=filtered?selected.dishes.filter(d=>filtered.has(d.id)):selected.dishes
     return (
-      <div className="list-stack">
+      <div className="list-stack" ref={content}>
         <div className="between">
-          <button className="pill" onClick={() => { setSelected(null); setError(''); setConflictDish(null) }}>
+          <button className="pill" onClick={() => { goToTop();setSelected(null); setError(''); setConflictDish(null) }}>
             <ChevronLeft size={16} />All restaurants
           </button>
           <span className="muted">{selected.restaurant.distance_km} km · {selected.restaurant.open_hours}</span>
@@ -552,21 +644,25 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
             {error}
             {conflictDish && (
               <div style={{ marginTop: 8 }}>
-                <button className="primary" onClick={() => addDish(conflictDish, true)}>Clear cart &amp; add this dish</button>
+                <button className="primary" onClick={() => addDish(conflictDish.id, true)}>Clear cart &amp; add this dish</button>
               </div>
             )}
           </div>
         )}
-        {selected.dishes.map(dish => (
+        {matches.length<selected.dishes.length&&<div className="between">
+          <small>{showAll?'Full menu':matches.length+' matching dishes'}</small>
+          <button className="pill" onClick={()=>setShowAll(!showAll)}>{showAll?'Show matches':'Full menu'}</button>
+        </div>}
+        {(showAll?selected.dishes:matches).map(dish => (
           <div key={dish.id} className={!dish.compatible ? 'menu-conflict' : ''}>
             <MenuItem
               dish={dish}
-              disabled={!selected.restaurant.is_open || !dish.compatible}
+              disabled={adding || busy || !selected.restaurant.is_open || !dish.compatible}
               label={dish.compatible ? 'Add' : 'Blocked'}
               onAdd={() => addDish(dish.id)}
             />
             {!dish.compatible && dish.conflicts?.length ? (
-              <span className="conflict-tag">Blocked by guardrail: {dish.conflicts.join(', ')}</span>
+              <span className="conflict-tag">Doesn’t match your profile · {dish.conflicts.join(', ').replaceAll('_',' ')}</span>
             ) : null}
           </div>
         ))}
@@ -575,17 +671,18 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
   }
 
   return (
-    <div className="list-stack">
+    <div className="list-stack" ref={content}>
       <form className="form-grid" onSubmit={e => { e.preventDefault(); void loadRestaurants() }}>
         <div className="copy-row">
           <input
             value={query}
+            aria-label="Search restaurants and dishes"
             onChange={e => setQuery(e.target.value)}
             placeholder={'Search dish, restaurant, or cuisine in ' + session.profile.city + '…'}
           />
           <button className="primary" type="submit"><Search size={16} />Filter</button>
         </div>
-        <div className="field-row">
+        <div className="browse-fields">
           <div className="field">
             <label htmlFor="br-price">Max price (₹)</label>
             <input id="br-price" type="number" min={1} value={maxPrice} onChange={e => setMaxPrice(e.target.value)} placeholder="e.g. 300" />
@@ -594,32 +691,81 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
             <label htmlFor="br-eta">Max ETA (min)</label>
             <input id="br-eta" type="number" min={1} value={maxEta} onChange={e => setMaxEta(e.target.value)} placeholder="e.g. 30" />
           </div>
+          <div className="field">
+            <label htmlFor="br-rating">Rating</label>
+            <select id="br-rating" value={rating} onChange={e=>{setRating(e.target.value);void loadRestaurants({rating:e.target.value})}}>
+              <option value="">Any</option>
+              {['3.5','4','4.5'].map(n=><option key={n} value={n}>{n} ★ +</option>)}
+            </select>
+          </div>
         </div>
         <div className="chip-group">
+          {['nonveg','eggetarian'].includes(session.profile.diet)&&<button type="button"
+            className={'chip '+(vegOnly?'selected':'')} aria-pressed={vegOnly}
+            onClick={()=>{setVegOnly(!vegOnly);void loadRestaurants({vegOnly:!vegOnly})}}><span className="diet-dot veg"/>Veg only</button>}
           <button type="button" className={'chip ' + (!cuisine ? 'selected' : '')} onClick={() => { setCuisine(''); void loadRestaurants({ cuisine: '' }) }}>
-            All cuisines
+            All cuisines{availability.localCuisines.length ? ' · ' + availability.localCuisines.reduce((sum, x) => sum + x.count, 0) : ''}
           </button>
-          {cuisineOptions.map(c => (
-            <button type="button" key={c} className={'chip ' + (cuisine === c ? 'selected' : '')} onClick={() => { setCuisine(c); void loadRestaurants({ cuisine: c }) }}>
-              {c}
+          {availability.localCuisines.map(item => (
+            <button type="button" key={item.cuisine} className={'chip ' + (cuisine === item.cuisine ? 'selected' : '')} onClick={() => { setCuisine(item.cuisine); void loadRestaurants({ cuisine: item.cuisine }) }}>
+              {item.cuisine} · {item.count}
             </button>
           ))}
         </div>
+        {availability.otherCuisines.length > 0 && (
+          <div className="other-cuisines">
+            <small className="muted">In other Twiggy cities:</small>
+            <div className="chip-group">
+              {availability.otherCuisines.map(item => (
+                <button
+                  type="button"
+                  key={item.cuisine}
+                  className={'chip other-city ' + (cuisine === item.cuisine ? 'selected' : '')}
+                  title={item.cities.length ? item.cuisine + ' is available in ' + item.cities.map(x => x.city).join(', ') : item.cuisine + ' is currently closed in ' + session.profile.city}
+                  onClick={() => { setCuisine(item.cuisine); void loadRestaurants({ cuisine: item.cuisine }) }}
+                >
+                  {item.cuisine}{item.cities.length ? ' · ' + item.cities.map(x => x.city).join('/') : ' · closed'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </form>
       {error && <div className="error-box">{error}</div>}
       {loading ? (
         <div className="info-box">Searching safe open kitchens in {session.profile.city}…</div>
       ) : restaurants.length === 0 ? (
         <div className="info-box">
-          <div>No open restaurants matched those filters and your safety profile in {session.profile.city}.</div>
-          {(query || cuisine || maxPrice || maxEta) && (
+          <div>
+            {availability.closedHere.length > 0
+              ? `Currently closed in ${session.profile.city}: ${availability.closedHere.join(', ')}.`
+              : cuisine && !availability.localCuisines.some(x => x.cuisine === cuisine)
+                ? `${cuisine} has no open ${session.profile.diet} kitchens in ${session.profile.city} right now.`
+                : `No open restaurants matched those filters and your safety profile in ${session.profile.city}.`}
+          </div>
+          {availability.matchingCities.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <small className="muted" style={{ display: 'block', marginBottom: 6 }}>
+                Open matches in other cities — click to switch city and view menus:
+              </small>
+              <div className="chip-group">
+                {availability.matchingCities.map(hit => (
+                  <button type="button" key={hit.city} className="pill" onClick={() => switchCity(hit.city)}>
+                    Switch to {hit.city} · {hit.count}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {(query || cuisine || maxPrice || maxEta || rating || vegOnly) && (
             <div style={{ marginTop: 10 }}>
               <button
                 type="button"
                 className="pill"
                 onClick={() => {
                   setQuery(''); setCuisine(''); setMaxPrice(''); setMaxEta('')
-                  void loadRestaurants({ query: '', cuisine: '', maxPrice: '', maxEta: '' })
+                  setRating(''); setVegOnly(false)
+                  void loadRestaurants({ query: '', cuisine: '', maxPrice: '', maxEta: '', rating:'',vegOnly:false })
                 }}
               >
                 Reset filters
@@ -630,6 +776,7 @@ function BrowsePanel({ session, reload, notify }: PanelProps) {
       ) : (
         restaurants.map(r => (
           <button key={r.id} className="restaurant-row" onClick={() => openMenu(r.id)}>
+            <span className={'photo restaurant-photo '+photos[r.cuisine]} aria-hidden/>
             <div>
               <strong>{r.name}</strong>
               <small>{r.cuisine} · {r.distance_km} km · {r.open_hours}</small>
@@ -680,8 +827,10 @@ function SharePanel({ session, open, close, notify }: PanelProps) {
 
   async function copyUrl() {
     if (!shareUrl) return
-    await navigator.clipboard?.writeText(shareUrl).catch(() => {})
-    notify('Group link copied to clipboard.')
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      notify('Group link copied to clipboard.')
+    } catch {notify('Select the link and copy it manually.')}
   }
 
   return (
@@ -690,11 +839,13 @@ function SharePanel({ session, open, close, notify }: PanelProps) {
         Friends using your link can view <strong>{session.cart.restaurant?.name}</strong> dishes safe for <em>both</em> your profile and theirs, and append items directly to your cart. Your address and budget stay private.
       </div>
       {error && <div className="error-box">{error}</div>}
-      {!share ? (
+      {!share ? (<>
         <button className="primary wide" disabled={loading || !session.cart.items.length} onClick={createLink}>
           <Share2 size={16} />{loading ? 'Creating link…' : 'Generate group order link'}
         </button>
-      ) : (
+        <small className="muted">A new link replaces any existing invitation and expires in two hours.</small>
+        <button className="quiet" disabled={loading} onClick={revokeLink}>Revoke existing invitation</button>
+      </>) : (
         <>
           <div className="copy-row">
             <input readOnly value={shareUrl} aria-label="Group share URL" onFocus={e => e.currentTarget.select()} />
@@ -715,8 +866,8 @@ function SharePanel({ session, open, close, notify }: PanelProps) {
   )
 }
 
-function JoinPanel({ shareCode, close, reload, notify }: PanelProps) {
-  const initialCode = shareCode || new URLSearchParams(window.location.search).get('share') || ''
+function JoinPanel({ shareCode, close, reload, notify, session, open }: PanelProps) {
+  const initialCode = new URLSearchParams(window.location.search).get('share') || shareCode
   const [inputCode, setInputCode] = useState(initialCode)
   const [menu, setMenu] = useState<{ restaurant: Restaurant; dishes: Dish[]; expires_at: string; is_host: boolean } | null>(null)
   const [error, setError] = useState('')
@@ -725,12 +876,15 @@ function JoinPanel({ shareCode, close, reload, notify }: PanelProps) {
   function extractId(raw: string) {
     const trimmed = raw.trim()
     const match = trimmed.match(/[?&]share=([^&]+)/) || trimmed.match(/\/join\/([^/?#]+)/)
-    return match ? decodeURIComponent(match[1]) : trimmed
+    return match ? match[1] : trimmed
   }
 
   async function loadShare(rawId = inputCode) {
     const id = extractId(rawId)
-    if (!id) return
+    if (!/^[a-zA-Z0-9_-]{43}$/.test(id)) {
+      setMenu(null);setError('Paste the whole invite link or the 43-character code.')
+      return
+    }
     setLoading(true); setError('')
     try {
       const data = await api<{ restaurant: Restaurant; dishes: Dish[]; expires_at: string; is_host: boolean }>('groups/' + encodeURIComponent(id))
@@ -750,6 +904,8 @@ function JoinPanel({ shareCode, close, reload, notify }: PanelProps) {
 
   async function addGroupDish(dishId: string) {
     const id = extractId(inputCode)
+    if(loading) return
+    setLoading(true)
     setError('')
     try {
       await api('groups/' + encodeURIComponent(id), { dish_id: dishId, quantity: 1 })
@@ -757,13 +913,13 @@ function JoinPanel({ shareCode, close, reload, notify }: PanelProps) {
       notify('Added dish to the host’s group cart!')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add dish.')
-    }
+    } finally {setLoading(false)}
   }
 
   return (
     <div className="list-stack">
       <form className="copy-row" onSubmit={e => { e.preventDefault(); void loadShare() }}>
-        <input value={inputCode} onChange={e => setInputCode(e.target.value)} placeholder="Paste group invite link or share code…" />
+        <input aria-label="Group invite link or code" value={inputCode} onChange={e => {setInputCode(e.target.value);setMenu(null)}} placeholder="Paste group invite link or share code…" />
         <button className="primary" disabled={loading || !inputCode.trim()} type="submit">{loading ? 'Loading…' : 'Open'}</button>
       </form>
       {error && <div className="error-box">{error}</div>}
@@ -780,7 +936,7 @@ function JoinPanel({ shareCode, close, reload, notify }: PanelProps) {
             <div className="info-box">No dishes on this menu satisfy both profiles’ diet and allergen rules.</div>
           ) : (
             menu.dishes.map(dish => (
-              <MenuItem key={dish.id} dish={dish} onAdd={() => addGroupDish(dish.id)} label="Add to group" />
+              <MenuItem key={dish.id} dish={dish} disabled={loading} onAdd={() => addGroupDish(dish.id)} label="Add to group" />
             ))
           )}
           <button className="pill" onClick={close}>Done</button>

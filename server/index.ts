@@ -1,11 +1,13 @@
 import './env.js'
 import express, { type ErrorRequestHandler, type RequestHandler, type Response } from 'express'
+import { z } from 'zod'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { authenticate, db, evalToken, getProfile, listOrders, login, logout, runTool, signup, updateProfile } from './commerce.js'
+import { browseAvailability } from './catalog.js'
 import type { ToolName } from './contract.js'
 import { handleMcp } from './mcp.js'
-import { CommerceError } from './policy.js'
+import { CommerceError, parse } from './policy.js'
 import { chat, forget, history, updates } from './chat.js'
 import { groups } from './groups.js'
 import { authenticateMcp, pairMcp, unpairMcp } from './accounts.js'
@@ -115,8 +117,33 @@ app.patch('/api/profile', async (req, res) => {
   res.json(profile)
 })
 app.get('/api/orders', async (_req, res) => { res.json(await listOrders(res.locals.userId)) })
+// Switching restaurants is an explicit browser action. A stale tab or a
+// failed addition must never erase a newer cart (including group additions).
+app.post('/api/cart/switch', async (req, res) => {
+  const {userId} = res.locals
+  const input = parse(z.strictObject({
+    dish_id:z.string().regex(/^D\d{4}$/i), revision:z.number().int().nonnegative(),
+  }), req.body)
+  const cart = await db.transaction(async tx=>{
+    const current = await runTool(userId,'view_cart',{},tx)
+    if(current.revision!==input.revision) throw new CommerceError('CART_CHANGED','Your cart changed. Review it before switching restaurants.',409)
+    await runTool(userId,'clear_cart',{},tx)
+    return runTool(userId,'add_to_cart',{dish_id:input.dish_id},tx)
+  },userId)
+  res.json(cart)
+})
 app.post('/api/tools/:name', async (req, res) => {
   res.json(await runTool(res.locals.userId, req.params.name as ToolName, req.body ?? {}))
+})
+app.post('/api/browse/availability', async (req, res) => {
+  const input = parse(z.strictObject({
+    query: z.string().trim().max(100).optional(),
+    cuisine: z.string().trim().max(50).optional(),
+    max_price: z.number().nonnegative().max(100_000).optional(),
+    min_rating: z.number().min(0).max(5).optional(),
+    veg: z.boolean().optional(),
+  }), req.body ?? {})
+  res.json(browseAvailability(await getProfile(res.locals.userId), input))
 })
 app.get('/api/session', async (_req, res) => {
   const { userId, token } = res.locals

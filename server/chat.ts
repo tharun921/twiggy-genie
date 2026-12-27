@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
-import { digest } from './storage.js'
+import { digest, randomToken } from './storage.js'
 import { db, getProfile, listOrders, runTool, authenticate } from './commerce.js'
 import { respond } from './agent.js'
 import { connectGenie } from './mcp.js'
@@ -9,7 +9,18 @@ import { CommerceError, parse } from './policy.js'
 import type { ChatEvent, Turn } from './contract.js'
 
 type ChatState = { state: Record<string, unknown>; turns: Turn[] }
-const activeChats = new Set<string>()
+
+// The same browser can issue requests to different instances. Never hold a
+// DB transaction across MCP / model calls. A crashed worker's lease expires.
+async function acquireChat(key: string) {
+  const now = Date.now()
+  const owner = randomToken()
+  const {changes} = await db.run(`INSERT INTO chat_leases(digest, owner, expires) VALUES (?, ?, ?)
+    ON CONFLICT(digest) DO UPDATE SET owner=excluded.owner, expires=excluded.expires
+    WHERE chat_leases.expires <= ?`, key, owner, now + 90_000, now)
+  if (!changes) throw new CommerceError('BUSY', 'Please wait for Genie to finish replying.', 409)
+  return () => db.run('DELETE FROM chat_leases WHERE digest = ? AND owner = ?', key, owner)
+}
 
 async function conversation(token: string): Promise<ChatState> {
   const key = digest(token)
@@ -43,8 +54,8 @@ export async function chat(req: Request, res: Response) {
   const { userId, token } = res.locals
   const { text } = parse(z.object({ text: z.string().trim().min(1).max(1000) }), req.body)
   const key = digest(token)
-  if (activeChats.has(key)) throw new CommerceError('BUSY', 'Please wait for Genie to finish replying.', 409)
-  activeChats.add(key)
+  const release = await acquireChat(key)
+  let released = false
   res.set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' })
   res.flushHeaders()
   function emit(event: ChatEvent) { if (!res.destroyed) res.write(JSON.stringify(event) + '\n') }
@@ -64,13 +75,15 @@ export async function chat(req: Request, res: Response) {
       emit({ type: 'delta', text: part })
       if (!res.destroyed) await sleep(12)
     }
+    await release()
+    released = true
     emit({ type: 'done', result, cart })
   } catch (error) {
     console.error(error)
     emit({ type: 'error', message: 'Genie lost the connection. Check your orders and cart before trying again.' })
   } finally {
-    activeChats.delete(key)
     res.end()
+    if (!released) await release()
     await client?.close()
   }
 }

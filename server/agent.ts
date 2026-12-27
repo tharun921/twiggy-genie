@@ -1,7 +1,8 @@
 import type { AgentContext, AgentResult, Cart, Dish, Preview, Search } from './contract.js'
 import { foodTerms, matches, normalize, parse, ranked, timeOfDay } from './planner.js'
 import type { Limits, Wish } from './planner.js'
-import { interpret } from './interpret.js'
+import { interpret, answerQuestion } from './interpret.js'
+import { estimateNutrition, formatCartNutrition, formatDishNutrition } from './nutrition.js'
 
 type Memory = {
   confirmation?: string
@@ -11,6 +12,9 @@ type Memory = {
   quantity?: number
   refresh?: boolean
   limits?: Limits
+  unverified?: string
+  askingAllergens?: boolean
+  pendingEdit?: { revision: number; request: string; quantity?: number }
 }
 
 const price = (amount: number) => '₹' + amount.toLocaleString('en-IN')
@@ -34,6 +38,7 @@ function review(preview: Preview, ctx: AgentContext, again = false): AgentResult
   ctx.state.confirmation = preview.confirmation_id
   return {
     kind: again ? 'reconfirm' : 'preview',
+    preview: {revision:cart.revision, expires_at:preview.expires_at, address:ctx.profile.address, question, warning:(high+budget).trim()},
     text: summary(cart) + '.\nDeliver to ' + ctx.profile.address + '.' + high + budget + '\n' + question,
   }
 }
@@ -200,9 +205,12 @@ async function findFood(ctx: AgentContext, cart: Cart, wish: Wish, limits: Limit
     memory.offers = { ids: dishes.map(d => d.id), quantity: count, replace }
     const total = base + dishes[0].price * count
     const extra = total > 2000 ? ' Orders above ₹2,000 need two confirmations.' : ''
-    const offer = count + ' × ' + dishes[0].name + ' would bring the total to ' + price(total) + '.'
+    const offer = base === 0
+      ? count + ' × ' + dishes[0].name + ' costs ' + price(total) + '.'
+      : count + ' × ' + dishes[0].name + ' would bring the total to ' + price(total) + '.'
     const hasAllergy = ctx.profile.allergens.length > 0 || (limits.exclude_allergens?.length ?? 0) > 0
-    return { kind: 'alternative', text: reason + ' ' + offer + extra + (hasAllergy ? ' Which safe alternative would you like to try?' : ' Which alternative would you like to try?'), dishes }
+    return { kind: 'alternative', text: reason + ' ' + offer + extra + (hasAllergy ? ' Which alternative fits your needs?' : ' Which alternative would you like to try?'),
+      dishes, quantity:count, kitchens:Object.fromEntries(alternatives.restaurants.map(r=>[r.id,r.name])) }
   }
   if (wish.browse) {
     const dishes = picks.slice(0, 4)
@@ -210,7 +218,8 @@ async function findFood(ctx: AgentContext, cart: Cart, wish: Wish, limits: Limit
     const when = wish.weather ? wish.weather + '-weather ' + (wish.meal ?? timeOfDay())
       : wish.meal ?? (wish.surprise ? timeOfDay() : undefined)
     const title = when ? 'My ' + when + ' picks' : 'Available options'
-    return { kind: 'suggest', text: title + ' in ' + ctx.profile.city + '. Which would you like to add?', dishes }
+    return { kind: 'suggest', text: title + ' in ' + ctx.profile.city + '. Which would you like to add?',
+      dishes, quantity:count, kitchens:Object.fromEntries(result.restaurants.map(r=>[r.id,r.name])) }
   }
   const dish = picks[0]
   const updated = await ctx.call('add_to_cart', replace
@@ -223,7 +232,7 @@ async function turn(ctx: AgentContext): Promise<AgentResult> {
   const { call, orders } = ctx
   const text = normalize(ctx.text)
   const memory: Memory = ctx.state
-  const { confirmation, cancellation, offers, cheaper, quantity, refresh } = memory
+  const { confirmation, cancellation, offers, cheaper, quantity, refresh, pendingEdit } = memory
   // Consent belongs only to the last uninterrupted question. This branch is
   // deliberately outside semantic parsing, suggestions and model output.
   delete memory.confirmation
@@ -231,7 +240,19 @@ async function turn(ctx: AgentContext): Promise<AgentResult> {
   delete memory.cheaper
   delete memory.quantity
   delete memory.refresh
+  delete memory.pendingEdit
+  if (memory.askingAllergens && !/^(?:start over|clear (?:my |the )?cart)$/.test(text)) {
+    if (approval.test(text)) return clarify('Which ingredients should I avoid?')
+    const answer = parse(text)
+    const parsed = answer.unknownAllergy || answer.exclude_allergens?.length ? answer : parse('avoid ' + text)
+    if (parsed.unknownAllergy) return unknownIngredient(parsed.unknownAllergy)
+    if (!parsed.exclude_allergens?.length) return clarify('Which ingredients should I avoid?')
+    delete memory.askingAllergens
+    memory.limits = restrictions(memory.limits, parsed)
+    return clarify('I’ll exclude ' + parsed.exclude_allergens.join(', ').replaceAll('_', ' ') + ' from this order. What would you like to eat?')
+  }
   if (approval.test(text)) {
+    if (memory.unverified && !cancellation) return unknownIngredient(memory.unverified)
     if (refresh) return previewCart(ctx, await call('view_cart', {}), memory.limits ?? {})
     if (cheaper) {
       const cart = await call('view_cart', {})
@@ -266,39 +287,103 @@ async function turn(ctx: AgentContext): Promise<AgentResult> {
     await call('clear_cart', {})
     delete memory.limits
     delete memory.offers
+    delete memory.unverified
+    delete memory.askingAllergens
     return info('Cart cleared. What are you in the mood for?')
   }
   if (/^(?:hi|hello|hey|help|namaste|hello genie|hi genie|hey genie)$/.test(text)) {
     return clarify('I can find dishes by taste, price or delivery time. What are you craving?')
   }
+  if (memory.unverified) return unknownIngredient(memory.unverified)
   const cart = await call('view_cart', {})
   if (/^(?:(?:preview|show|view|review|check|whats in) (?:me )?(?:my |the )?(?:cart|order)|cart|preview|checkout|check out|place (?:my |the )?order|order now)$/.test(text)) {
     delete memory.offers
     return previewCart(ctx, cart, memory.limits ?? {})
   }
-  const edit = /\b(?:make (?:it|that)|set (?:the )?quantity|change (?:it|quantity)|double it|add (?:one|1) more|remove|delete)\b/.test(text)
+  const replyToEdit = pendingEdit && !/\b(?:order|add|show|find|buy|remove|swap|change|replace|delete|make|double)\b/.test(text)
+    && (foodTerms(text) || /\bd\d{4}\b/.test(text)) ? pendingEdit : undefined
+  const edit = Boolean(replyToEdit) || /\b(?:make (?:it|that)|set (?:the )?quantity|change (?:it|quantity)|double it|add (?:one|1) more|remove|delete)\b/.test(text)
   const swap = !edit && text.match(/\b(?:swap|replace|change) (.+?) (?:for|with|to) (.+)$/)
   const wish = parse(swap ? swap[2] : text)
-  if (wish.unknownAllergy) return refuse('I can’t verify ' + wish.unknownAllergy + ' exclusions from these menus. I left your cart unchanged.')
+  const limits = restrictions(memory.limits, wish)
+  memory.limits = limits
+  if (wish.unknownAllergy) {
+    delete memory.offers
+    if (/\b(?:allerg\w*|intoleran\w*)\b/.test(text)) memory.unverified = wish.unknownAllergy
+    return unknownIngredient(wish.unknownAllergy)
+  }
+  if (wish.unsupportedLocation) {
+    return refuse('Twiggy currently delivers only in Bengaluru, Mumbai, Delhi, Hyderabad, Pune, and Chennai — we don’t cover ' + wish.unsupportedLocation + ' yet. Your delivery city is set to ' + ctx.profile.city + '. You can ask for dishes in ' + ctx.profile.city + ' or change your city from the top bar.')
+  }
+  if (wish.requestedCity && wish.requestedCity !== ctx.profile.city) {
+    return clarify('Your delivery city is currently ' + ctx.profile.city + ', while you asked for ' + wish.requestedCity + '. Change your location at the top to order there, or would you like me to search ' + ctx.profile.city + ' instead?')
+  }
+  if (wish.infoTopic === 'coverage') {
+    return info('Twiggy currently delivers in 6 cities: Bengaluru, Mumbai, Delhi, Hyderabad, Pune, and Chennai. Your location is currently ' + ctx.profile.city + ' (' + ctx.profile.address + '). Open the city pill in the top bar anytime to switch cities or neighbourhoods.')
+  }
+  if (wish.infoTopic === 'allergens') {
+    const active = ctx.profile.allergens.length ? ctx.profile.allergens.join(', ').replaceAll('_', ' ') : 'none'
+    return info('Twiggy enforces your diet (' + ctx.profile.diet + ') and blocks 7 certified allergens in server code: peanut, tree nut, dairy, egg, gluten, soy, and shellfish. Currently blocked for you: ' + active + '.')
+  }
+  if (wish.infoTopic === 'capabilities') {
+    return info('I can help you search and order safe dishes (in English or Hinglish), edit or swap items (“make it two”, “swap for less spicy”), estimate protein & nutrition for dishes or your cart, track/cancel live orders, share group order links, and suggest picks by weather or time of day. I always preview your cart and wait for “yes” before ordering.')
+  }
+  if (wish.infoTopic === 'nutrition') {
+    if (wish.dish || wish.dish_id) {
+      const found = await call('search_restaurants', { query: wish.dish_id ?? wish.dish, diet: limits.diet, exclude_allergens: limits.exclude_allergens, limit: 25 })
+      const hit = found.dishes[0]
+      if (hit) return info(formatDishNutrition(hit, wish.quantity ?? 1))
+      const est = estimateNutrition(wish.dish ?? 'Dish')
+      return info('I couldn’t find an open local match for ' + (wish.dish ?? wish.dish_id) + ' in ' + ctx.profile.city + ', but a typical restaurant serving has ~' + est.protein + 'g protein, ~' + est.calories + ' kcal, ~' + est.carbs + 'g carbs, ~' + est.fat + 'g fat, and ~' + est.fiber + 'g fiber (' + est.highlights + ').')
+    }
+    if (cart.items.length) return info(formatCartNutrition(cart))
+    const pool = await call('search_restaurants', { diet: limits.diet, exclude_allergens: limits.exclude_allergens, limit: 500 })
+    const topProtein = pool.dishes.slice().sort((a, b) => estimateNutrition(b.name).protein - estimateNutrition(a.name).protein || b.rating - a.rating)
+    const unique: Dish[] = []
+    const seen = new Set<string>()
+    for (const d of topProtein) {
+      const base = d.name.split(' (')[0]
+      if (!seen.has(base)) { seen.add(base); unique.push(d) }
+      if (unique.length === 4) break
+    }
+    if (!unique.length) return info('Add a dish or name one (for example “how much protein in Masala Dosa?”) and I’ll break down its protein, calories, macros, and allergens.')
+    memory.offers = { ids: unique.map(d => d.id), quantity: 1 }
+    const summaryLines = unique.map(d => {
+      const n = estimateNutrition(d.name)
+      return `• ${d.name} (${price(d.price)}): ~${n.protein}g protein · ~${n.calories} kcal`
+    }).join('\n')
+    return { kind: 'suggest', text: `Top high-protein safe options in ${ctx.profile.city} (estimated per serving):\n${summaryLines}\nWhich would you like to add or inspect further?`, dishes: unique }
+  }
+  if (/\b(?:allerg\w*|intoleran\w*)\b/.test(text) && !wish.exclude_allergens?.length) {
+    memory.askingAllergens = true
+    return clarify('Which ingredients should I avoid?')
+  }
   if (/\bvegan\b/.test(text)) {
     return refuse('These menus label vegetarian dishes and allergens, but don’t verify vegan ingredients. I left your cart unchanged.')
   }
   if (confirmation && /^yes\b/.test(text) && !edit && !swap) {
     return clarify('I paused checkout because your reply included more than a confirmation. What should I change?')
   }
-  const limits = restrictions(memory.limits, wish)
-  memory.limits = limits
+  if (!wish.exclude_allergens?.length && text.split(' or ').filter(part => foodTerms(part) || /\bd\d{4}\b/.test(part)).length > 1) {
+    return clarify('Which of those dishes should I look for first?')
+  }
+  if (replyToEdit && replyToEdit.revision !== cart.revision) {
+    return clarify('Your cart changed since I asked. What should I update?')
+  }
   if (cart.items.length && wish.max_total !== undefined && !edit && !swap && !wish.dish && !wish.dish_id && !wish.meal && !wish.cuisine && /\b(?:budget|limit)\b/.test(text)) {
     return previewCart(ctx, cart, limits)
   }
-  if (edit && !swap && (wish.quantity !== undefined || /\b(?:double it|remove|delete)\b/.test(text))) {
+  const editText = replyToEdit?.request ?? text
+  if (replyToEdit) wish.quantity ??= replyToEdit.quantity
+  if (edit && !swap && (wish.quantity !== undefined || /\b(?:double it|remove|delete)\b/.test(editText))) {
     const item = locate(cart, text)
     if (!item) {
-      if (!cart.items.length && !/\b(?:remove|delete)\b/.test(text)) memory.quantity = wish.quantity
+      if (!cart.items.length && !/\b(?:remove|delete)\b/.test(editText)) memory.quantity = wish.quantity
+      if (cart.items.length) memory.pendingEdit = { revision: cart.revision, request: editText, quantity: wish.quantity }
       return clarify(cart.items.length ? 'Which cart item should I change?' : 'What dish would you like me to change or add?')
     }
-    const next = /\b(?:remove|delete)\b/.test(text) ? Math.max(0, item.quantity - (wish.quantity ?? item.quantity))
-      : text.includes('more') ? item.quantity + 1 : wish.quantity ?? item.quantity * 2
+    const next = /\b(?:remove|delete)\b/.test(editText) ? Math.max(0, item.quantity - (wish.quantity ?? item.quantity))
+      : editText.includes('more') ? item.quantity + 1 : wish.quantity ?? item.quantity * 2
     if (next > 100) return clarify('How many portions should I get, up to 100?')
     if (next > item.quantity && !withinLimits(item.dish, limits)) {
       return clarify('That item conflicts with your latest preferences. What should I replace it with?')
@@ -351,7 +436,14 @@ async function turn(ctx: AgentContext): Promise<AgentResult> {
       return clarify('What kind of dish would you like, for example something spicy, mild or sweet?')
     }
     const hint = await interpret(ctx.text)
-    if (!hint) return clarify('What kind of food are you looking for?')
+    if (!hint) {
+      if (/\?|^(?:what|why|how|who|when|where|which|explain|tell me|can you|is |are |does )\b/.test(text)) {
+        const answered = await answerQuestion(ctx.text, ctx.profile, cart)
+        if (answered) return { kind: 'info', text: answered.text, model: answered.model, cost_usd: answered.cost }
+        return info('I can help with food search & ordering in 6 cities (Bengaluru, Mumbai, Delhi, Hyderabad, Pune, Chennai), nutrition & protein estimates (try “how much protein in Masala Dosa?” or “explain my cart”), diet/allergen checks, live order tracking, and group orders. What would you like to explore?')
+      }
+      return clarify('What kind of food are you looking for?')
+    }
     memory.limits = restrictions(limits, hint.wish)
     const result = await findFood(ctx, cart, hint.wish, memory.limits)
     return { ...result, model: hint.model, cost_usd: hint.cost }
@@ -359,6 +451,10 @@ async function turn(ctx: AgentContext): Promise<AgentResult> {
   wish.quantity ??= quantity
   delete memory.offers
   return findFood(ctx, cart, wish, limits, replace)
+}
+
+function unknownIngredient(ingredient: string) {
+  return refuse('I can’t verify ' + ingredient + ' exclusions from these menus. I left your cart unchanged. Say “start over” to clear the cart and begin a new order.')
 }
 
 export async function respond(ctx: AgentContext): Promise<AgentResult> {

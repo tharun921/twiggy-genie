@@ -72,7 +72,7 @@ export async function authenticate(token: string): Promise<string> {
 // A paired client gets access to this account's MCP tools only. The browser
 // session remains HttpOnly and never needs to be copied to another app.
 export async function pairMcp(userId: string) {
-  const token = 'mcp_' + randomToken()
+  const token = 'mcp.' + randomToken()
   const expires = Date.now() + 24 * 60 * 60 * 1000
   await db.run(`INSERT INTO mcp_tokens(user_id, digest, expires) VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET digest = excluded.digest, expires = excluded.expires`,
@@ -81,7 +81,7 @@ export async function pairMcp(userId: string) {
 }
 
 export async function authenticateMcp(token: string) {
-  if (!token.startsWith('mcp_') || token.length === 43) return authenticate(token)
+  if (!token.startsWith('mcp.')) return authenticate(token)
   const row = await db.get<{ user_id: string }>(
     'SELECT user_id FROM mcp_tokens WHERE digest = ? AND expires > ?', digest(token), Date.now())
   if (!row) throw new CommerceError('UNAUTHORIZED', 'Your MCP token expired or was revoked.', 401)

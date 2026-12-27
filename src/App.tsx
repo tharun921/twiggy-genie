@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  CloudRain, Compass, Languages, MapPin, PackageCheck, PlugZap, RotateCcw, ShoppingBag, Sparkles, UserRound, UsersRound,
+  ChevronDown, Compass, MapPin, PackageCheck, PlugZap, RotateCcw, ShoppingBag, UserRound, UsersRound,
 } from 'lucide-react'
 import type { Order, Turn } from '../server/contract'
-import { api, boot, count, meal, sendChat, tool, type Panel, type Session } from './api'
+import { api, boot, count, sendChat, tool, type Panel, type Session } from './api'
 import { CartPanel, Composer, Messages, Welcome } from './Chat'
 import { PanelModal } from './Panels'
 
@@ -37,7 +37,8 @@ export function App() {
 
   async function refreshCuisines() {
     try {
-      const res = await tool('search_restaurants', { limit: 500 })
+      // All matching restaurants are returned independently of dish limit.
+      const res = await tool('search_restaurants', { limit: 1 })
       setCuisines([...new Set(res.restaurants.map(r => r.cuisine))])
     } catch {
       setCuisines([])
@@ -52,8 +53,17 @@ export function App() {
   }
 
   useEffect(() => {
+    const expired = () => {
+      setSession(null)
+      setPanel(null)
+      setBootError('Your session expired. Reopen Twiggy and sign in to continue with your saved cart.')
+    }
+    window.addEventListener('twiggy-session-expired',expired)
+    let cancelled = false
     void (async () => {
       try {
+        await Promise.resolve()
+        if (cancelled) return
         await reloadSession()
         const initialShare = readShareParam()
         if (initialShare) {
@@ -64,6 +74,7 @@ export function App() {
         setBootError(err instanceof Error ? err.message : 'Unable to connect to Twiggy.')
       }
     })()
+    return () => {cancelled=true;window.removeEventListener('twiggy-session-expired',expired)}
   }, [])
 
   // Subscribe to SSE live order and cart updates (G3 + cross-client MCP sync)
@@ -81,7 +92,9 @@ export function App() {
           }
           orderStatuses.current.set(o.order_id, o.status)
         }
-        setSession(current => current ? { ...current, ...update } : current)
+        setSession(current => current && current.profile.email===update.profile.email
+          ? { ...current, ...update, cart:update.cart.revision>=current.cart.revision?update.cart:current.cart }
+          : current)
       } catch {
         // Ignore malformed SSE keepalive frames
       }
@@ -134,7 +147,7 @@ export function App() {
             if (event.result.order) orderStatuses.current.set(event.result.order.order_id, event.result.order.status)
             return {
               ...current,
-              cart: event.cart,
+              cart: event.cart.revision>=current.cart.revision?event.cart:current.cart,
               orders,
               turns: [...current.turns, completed].slice(-30),
             }
@@ -153,12 +166,13 @@ export function App() {
 
   async function editCart(dishId: string, quantity: number) {
     if (busy) return
+    setBusy(true)
     try {
       const cart = await tool('add_to_cart', { dish_id: dishId, mode: 'set', quantity: Math.max(0, quantity) })
       setSession(current => current ? { ...current, cart } : current)
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Unable to update cart.')
-    }
+    } finally { setBusy(false) }
   }
 
   async function clearCart() {
@@ -174,8 +188,11 @@ export function App() {
 
   async function resetChat() {
     if (busy) return
-    await api('chat', undefined, 'DELETE')
-    setSession(current => current ? { ...current, turns: [] } : current)
+    try {
+      await api('chat', undefined, 'DELETE')
+      setSession(current => current ? { ...current, turns: [] } : current)
+      window.scrollTo({top:0})
+    } catch { notify('Could not start a new chat. Please retry.') }
   }
 
   if (bootError) {
@@ -202,18 +219,19 @@ export function App() {
   const inConversation = session.turns.length > 0 || pending !== null
 
   return (
-    <div className="shell">
+    <div className={'shell '+(inConversation?'chatting':'home')}>
       <header className="topbar">
         <div className="topbar-inner">
-          <button className="brand" onClick={() => setPanel(null)}>
+          <button className="brand" onClick={() => { setPanel(null);window.scrollTo({top:0,behavior:'smooth'}) }}>
             <img src="/mark.svg" alt="" />
             <span>Twiggy</span>
             <span className="brand-badge">Genie</span>
           </button>
 
           <button className="loc-btn" onClick={() => setPanel('location')} title="Change city or delivery address">
-            <MapPin size={15} className="red" />
-            <span><strong>{session.profile.city}</strong> · {session.profile.address}</span>
+            <MapPin size={17} />
+            <span><strong>{session.profile.city}</strong> · {session.profile.address===session.profile.city+' city centre'?'City centre':session.profile.address}</span>
+            <ChevronDown size={15}/>
           </button>
 
           <div className="top-actions">
@@ -295,17 +313,6 @@ export function App() {
                 setSound={setSound}
                 notify={notify}
               />
-              <div className="quick">
-                <button disabled={busy} onClick={() => send('Suggest something good for ' + meal())}>
-                  <Sparkles size={15} className="green" />Good for {meal()}
-                </button>
-                <button disabled={busy} onClick={() => send("It's raining, suggest some comfort food")}>
-                  <CloudRain size={15} className="purple" />Rainy weather picks
-                </button>
-                <button disabled={busy} onClick={() => send('Ek tikha veg dish chahiye under ₹300')}>
-                  <Languages size={15} className="red" />Hinglish: Tikha under ₹300
-                </button>
-              </div>
             </Welcome>
           ) : (
             <>
